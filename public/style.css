@@ -36,7 +36,11 @@ button:focus-visible{outline:4px solid var(--pink);outline-offset:3px}
 .chip[data-level="2"],#lvl2{background:#e23b3f;color:#fff}
 #lvl0{background:var(--pink)}
 .practice .top,.practice header{display:none}
-.top{display:flex;justify-content:space-between;width:min(560px,calc(100% - 28px));margin:4px auto 0}
+.top{position:relative;display:flex;justify-content:space-between;align-items:center;width:min(560px,calc(100% - 28px));margin:4px auto 0}
+#dots{position:absolute;left:50%;top:50%;translate:-50% -50%;display:flex;gap:9px}
+#dots i{width:13px;height:13px;border:2px solid var(--paper);border-radius:50%}
+#dots i.on{background:var(--gold);border-color:var(--gold)}
+.box:has(.msg:empty):has(#todo[hidden]){display:none}
 .back,#skiptut{display:inline-flex;align-items:center;justify-content:center;min-height:40px;border:3px solid var(--ink);border-radius:12px;background:var(--paper);font-weight:700;box-shadow:0 3px 0 var(--ink)}
 .back{min-width:48px}.back svg{width:18px;height:18px}
 #skiptut{margin-left:auto;padding:0 14px}
@@ -59,8 +63,7 @@ button:focus-visible{outline:4px solid var(--pink);outline-offset:3px}
 .homebtn svg{width:18px;height:18px}
 .subject{color:var(--paper);font-weight:700;font-size:1.05rem;margin-top:6px}
 @media (max-height:780px){header{padding-top:0}header h1{font-size:1.35rem}.subject{font-size:.9rem;margin-top:2px}
-body:not(.practice) .track{margin-top:6px}body:not(.practice) .track button{min-height:38px}
-body:not(.practice) .machine{margin-top:40px}body:not(.practice) .window{height:108px}
+body:not(.practice) .machine{margin-top:52px}body:not(.practice) .window{height:108px}
 body:not(.practice) .screen{margin-top:8px;padding:6px;min-height:66px}
 body:not(.practice) .duckrow{margin-top:8px}body:not(.practice) #duck{width:48px;height:48px}
 body:not(.practice) .box{padding:6px 10px;font-size:1rem}
@@ -139,9 +142,6 @@ body:not(.practice) .controls{margin-top:8px}}
 .band{height:22px;background:linear-gradient(90deg,var(--gold) 50%,var(--leaf) 50%) 0 0/48px 10px repeat-x,radial-gradient(circle at 12px 0,var(--pink) 11px,transparent 12px) 0 10px/24px 12px repeat-x}
 header{text-align:center;padding-top:8px}
 h1{font-family:var(--display);font-weight:400;font-size:clamp(1.5rem,7vw,2.3rem);line-height:1.15;color:var(--gold);text-shadow:2px 2px 0 var(--pink),5px 5px 0 var(--ink)}
-.track{display:flex;gap:8px;margin-top:10px}
-.track button{flex:1;min-height:44px;border:3px solid var(--ink);border-radius:12px;background:#b9d3d3;font-weight:700;font-size:.92rem}
-.track button[aria-current=step]{background:var(--gold)}
 .machine{position:relative;margin:50px 0 0;background:var(--pink);border:4px solid var(--ink);border-radius:24px;padding:14px 14px 16px;box-shadow:0 7px 0 var(--ink)}
 .hopper{position:absolute;left:50%;top:-42px;width:150px;height:42px;margin-left:-75px}
 .gear{position:absolute;top:-34px;width:56px;height:56px;z-index:-1}
