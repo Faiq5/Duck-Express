@@ -12,7 +12,7 @@ with sync_playwright() as p:
         ctx=b.new_context(viewport={"width":w,"height":h}); pg=ctx.new_page()
         pg.on("pageerror",lambda e:errors.append(str(e)))
         if save: ctx.add_init_script(f"localStorage.setItem('verbtrain-s1','{save}')")
-        pg.goto((root/"index.html").as_uri()); pg.click("#skip",force=True); pg.click("#t2")
+        pg.goto((root/"index.html").as_uri()); pg.click("#skip",force=True); pg.click("#play")
         return pg
     def right(pg,level,i,wrong=False):
         q=pg.evaluate(f"SETS[{level}][{i}]"); good=q[1] if q[2] else q[1]+'s'; bad=q[1]+'s' if q[2] else q[1]
@@ -60,7 +60,10 @@ with sync_playwright() as p:
         check([c['level'] for c in cars]==[0,1][:n+1],f"cars after level {level}: {cars}")
         check(pg.locator("#rule .car1").count()==1,"new carriage not animated")
         pg.screenshot(path=f"/tmp/duck-express-shots/own{n}.png",full_page=True)
-        choose(pg)
+        if n==0:
+            pg.click("#back"); pg.wait_for_timeout(300)
+            check(pg.inner_text("#rule h2")=="Choose your train","back arrow on results does not go to the level choice")
+        else: choose(pg)
     check(cars[0]['x']>cars[1]['x'],"newer carriage is not at the back")
     check([c['fill'] for c in cars]==['#ff4d8d','#2563eb'],f"colours {cars}")
     finish(pg,0); check(len(pg.evaluate(CARS))==2 and pg.locator("#rule .car1").count()==0,"replaying a level added a carriage")

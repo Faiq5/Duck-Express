@@ -77,7 +77,8 @@ function watchButtons(){
       b.onclick=()=>{if(busy||k===state.toy)return;state.toy=k;state.n=1;render();drop($('cast').firstElementChild)};d.append(b)}
     $('controls').append(d);
   }
-  if(s.step>=3){const b=document.createElement('button');b.type='button';b.className='main';b.id='toRule';b.textContent='Find the rule';b.onclick=()=>go(1);$('controls').append(b)}
+  if(s.step>=3){const b=document.createElement('button');b.type='button';b.className='main';b.id='toRule';b.textContent='Find the rule';b.onclick=()=>go(1);$('controls').append(b);
+    requestAnimationFrame(()=>{if(b.isConnected&&b.getBoundingClientRect().bottom>innerHeight)b.scrollIntoView({block:'nearest',behavior:calm?'auto':'smooth'})})}
 }
 async function change(d){
   const s=state,old=s.n;if(old+d<1||old+d>3)return;
@@ -85,8 +86,11 @@ async function change(d){
   $('machine').classList.add('run');
   const r={...TOYS[s.toy],n:s.n};
   if(d<0)await move($('cast').lastElementChild,[{transform:'none'},{transform:'translateY(-180px)'}],380,{easing:'ease-in'});
+  if(state!==s)return;
   cast(r);if(d>0)await drop($('cast').lastElementChild);
+  if(state!==s)return;
   if((old>1)!==(s.n>1))await jumpS(s.n>1?'N':'V');
+  if(state!==s)return;
   $('machine').classList.remove('run');
   if(s.step===0&&d>0)s.step=1;else if(s.step===1&&s.n===1)s.step=2;else if(s.step===2&&s.toy!=='boy'&&d>0)s.step=3;
   watchMsg();
@@ -96,22 +100,23 @@ async function change(d){
 
 /* ---------- 2. Find the rule ---------- */
 async function placeRule(k){
-  busy=true;const right=state.q===0?'V':'N';
+  const s=state;busy=true;const right=s.q===0?'V':'N';
   await jumpS(k);
+  if(state!==s)return;
   if(k!==right){duck('Oops! One or many?','point');
     move($('machine'),[{transform:'none'},{transform:'translateX(-8px)'},{transform:'translateX(8px)'},{transform:'none'}],350);
     say(state.q===0?'“Boys” means more than one boy, but only one is in the window.':'“Plays” is for one boy, but two are in the window.','bad');
     todo('Try again: tap the other word.');busy=false;return;
   }
-  duck('Good job!','jump');await run(900);state.q++;busy=false;render();
+  duck('Good job!','jump');await run(900);if(state!==s)return;s.q++;busy=false;render();
 }
 function showRule(){
   const p=n=>`<svg viewBox="0 0 ${n*110+10} 112" aria-hidden="true">${Array.from({length:n},(_,i)=>`<g transform="translate(${i*110} 0)">${DRAW.boy(i)}</g>`).join('')}</svg>`;
   $('rule').innerHTML=`<h2>You found the rule</h2>
   <div class="row">${p(1)}<div><p class="eg">The boy play<span class="g">s</span>.</p><p><b>One:</b> the S goes on the <b>verb</b>.</p></div></div>
   <div class="row">${p(2)}<div><p class="eg">The boy<span class="g">s</span> play.</p><p><b>More than one:</b> the S goes on the <b>noun</b>.</p></div></div>
-  <p class="care"><b>Why?</b> They are two different S’s. On a noun, S means “more than one”. On a verb, S means “just one is doing it”.</p>
-  <p class="care"><b>Watch out:</b> after <b>I</b> and <b>you</b>, the verb has no S: I play, you play. The rule is for the present tense, and a few nouns, such as “children”, are plural without an S.</p>`;
+  <details class="more"><summary>Why? And watch out!</summary><p class="care"><b>Why?</b> They are two different S’s. On a noun, S means “more than one”. On a verb, S means “just one is doing it”.</p>
+  <p class="care"><b>Watch out:</b> after <b>I</b> and <b>you</b>, the verb has no S: I play, you play. The rule is for the present tense, and a few nouns, such as “children”, are plural without an S.</p></details>`;
   say('Got it? Now you control the S.');
   buttons([['Try it yourself',()=>go(2),{main:1,id:'toTurn'}],['Watch again',()=>go(0)]]);
 }
@@ -201,14 +206,15 @@ $('duck').onclick=()=>{
 
 /* ---------- hint that appears in the centre, then flies into the white box ---------- */
 let hintRun=0,idle=0;
-function stopExtras(){hintRun++;$('msg').classList.remove('waiting');clearTimeout(idle);document.querySelectorAll('.hintfly').forEach(e=>e.remove())}
+function stopExtras(){hintRun++;$('box').classList.remove('waiting');clearTimeout(idle);document.querySelectorAll('.hintfly').forEach(e=>e.remove())}
 async function flyHint(text,kind){
-  const run=++hintRun,land=text+(kind==='bad'?' Try again.':''),box=$('msg');
-  say(land,kind);
+  const run=++hintRun,box=$('box');
+  say(text,kind);
   if(calm)return;
   box.classList.add('waiting');
   const cs=getComputedStyle(box),h=document.createElement('div'),w=Math.min(330,innerWidth*.86),shade=getComputedStyle(document.documentElement).getPropertyValue('--ink');
-  h.className='hintfly '+(kind||'');h.textContent=land;
+  h.className='hintfly '+(kind||'');h.append(document.createElement('span'),document.createElement('b'));
+  h.firstChild.textContent=text;h.lastChild.textContent=$('todo').textContent;
   Object.assign(h.style,{fontFamily:cs.fontFamily,fontWeight:cs.fontWeight,color:'var(--ink)',width:w+'px',fontSize:'1.6rem',padding:'18px 16px'});
   document.body.append(h);
   const hh=h.offsetHeight,r=box.getBoundingClientRect();
@@ -314,6 +320,16 @@ function myTrain(fresh){
 }
 const ticket=(fresh)=>`<p class="label">My ticket</p><div class="stamps">${LEVELS.map((n,i)=>`<span class="stamp ${save.stamps[i]?'on':''} ${fresh===i?'thump':''}">${save.stamps[i]?'✓ ':''}${n}</span>`).join('')}</div>`;
 
+/* ---------- the first page ---------- */
+function start_page(){
+  $('rule').innerHTML=`<h2>Where to?</h2>
+  <button type="button" class="way" id="teach"><b>Teach me</b><span>New here? Start with this.</span></button>
+  <button type="button" class="way" id="play"><b>Play</b><span>Easy, Medium or Hard</span></button>
+  <button type="button" class="way" id="exam" ${save.open?'disabled':''}><b>Exam practice</b><span>With a timer, like the board paper</span><em>${save.open?'Open for you. Coming soon':'Locked: answer 5 Hard questions'}</em></button>`;
+  $('teach').onclick=()=>go(0);$('play').onclick=()=>go(2);$('exam').onclick=startTest;
+  say('Tap one button.');todo('');duck('All aboard!','flag');buttons([]);
+}
+
 /* ---------- the practice sets ---------- */
 function chooser(){
   $('rule').innerHTML=`<h2>Choose your train</h2><p class="label">Tap Easy, Medium or Hard.</p><div class="lvls">${LEVELS.map((n,i)=>`<button type="button" class="lvl" id="lvl${i}"><b>${n}</b><span>${HELP[i]}</span></button>`).join('')}</div>${ticket()}${myTrain()}`;
@@ -336,19 +352,19 @@ function drawLine(q,reveal){
 const nextButton=()=>{todo(state.i===7?'Tap “See my results”.':'Tap “Next sentence”.');buttons([[state.i===7?'See my results':'Next sentence',next,{main:1,id:'next'}]])};
 function question(){
   const s=state,q=SETS[s.level][s.i],[,v,,pic,why,mystery]=q;
-  LEVELS.forEach((n,i)=>$('pick'+i).setAttribute('aria-pressed',i===s.level));
+  $('chip').textContent=`${LEVELS[s.level]} · ${s.i+1} of 8`;$('chip').dataset.level=s.level;
   if(s.level<2){cover();$('cast').innerHTML=`<svg class="scene" viewBox="0 0 360 150" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${PICS[pic]()}</svg>`}
   else{$('cast').innerHTML='';cover('Words only. Read carefully.')}
   $('count').hidden=true;drawLine(q,s.solved);drawTrain($('train'),s.level,s.i+(s.solved?1:0));
   if(s.solved){$('cast').querySelectorAll('.rider').forEach(e=>e.style.visibility='hidden');say(`Correct! ${why}`,'good');duck();nextButton();return}
-  todo(mystery?'New idea! Guess the correct verb.':`Tap the correct verb. (${s.i+1} of 8)`);
+  todo(mystery?'New idea! Guess the correct verb.':'Choose the correct verb.');
   buttons([v,v+'s'].map(w=>[w,b=>answer(w,b),{cls:'word',id:'v-'+w}]));
   if(mystery){
     say('This is a new idea. Make a guess!');duck('Look! A mystery carriage!','lantern');
     move($('screen'),[{transform:'translateX(115%)'},{transform:'none'}],800,{easing:'cubic-bezier(.2,.8,.3,1)'});
     return;
   }
-  duck(s.i?'':'All aboard!',s.i?'':'flag');
+  duck(s.level===0?'Hint!':s.i?'':'All aboard!',s.i?'':'flag');
   if(s.level===0)flyHint(HINT);
   else{say('');idle=setTimeout(()=>duck('Hurry up! The train is leaving!','watch'),20000)}
 }
@@ -369,10 +385,10 @@ async function answer(w,button){
     nextButton();
   }else{
     if(!s.missed.includes(s.i))s.missed.push(s.i);
-    blank.classList.add('bad');shake();todo('Try again: tap the correct verb.');duck(s.level===2?'Oops!':'Oops! One or many?','point');
-    if(s.level===0)say(why+' Try again.','bad');
+    blank.classList.add('bad');shake();todo('Try again: choose the correct verb.');duck(s.level===2?'Oops!':'Hint!','point');
+    if(s.level===0)say(why,'bad');
     else if(s.level===1)flyHint(CLUE,'bad');
-    else say('Try again.','bad');
+    else say('','bad');
     await new Promise(f=>setTimeout(f,1000));
     if(state!==s)return;
     blank.className='blank';blank.innerHTML='&nbsp;';
@@ -413,18 +429,56 @@ function confetti(){
     move(d,[{transform:'none',opacity:1},{transform:`translate(${x*.7}px,${y}px) rotate(200deg)`,opacity:1,offset:.45},{transform:`translate(${x}px,${y+230}px) rotate(520deg)`,opacity:0}],1200,{easing:'ease-out',fill:'forwards'}).then(()=>d.remove())}
 }
 
+/* ---------- the unlock test: 5 Hard sentences, no help, all 5 to open Exam practice ---------- */
+const TEST=SETS[2].filter(q=>!q[5]);   // mystery sentences are new ideas, so they are not tested
+const rightWord=q=>q[2]?q[1]:q[1]+'s';
+function startTest(){
+  const list=TEST.map(q=>[Math.random(),q]).sort((a,b)=>a[0]-b[0]).slice(0,5).map(x=>x[1]);
+  state={...S0,missed:[],stage:3,list,picks:[]};render();scrollTo({top:0});
+}
+function testQuestion(){
+  const s=state,q=s.list[s.i],v=q[1],picked=s.picks[s.i];
+  $('chip').textContent=`Unlock test · ${s.i+1} of 5`;$('chip').dataset.level=2;
+  $('cast').innerHTML='';cover('Words only. Read carefully.');$('count').hidden=true;drawLine(q,false);
+  if(picked){const b=$('bl');b.className='blank full';b.innerHTML=picked===v?v:v+'<span class="s">s</span>'}
+  say('');todo(picked?(s.i===4?'Tap “See my result”.':'Tap “Next sentence”.'):'Choose the correct verb.');duck(s.i?'':'Get all five right!');
+  buttons([...[v,v+'s'].map(w=>[w,()=>{s.picks[s.i]=w;render()},{cls:'word',id:'v-'+w}]),
+    ...(picked?[[s.i===4?'See my result':'Next sentence',testNext,{cls:'main wide',id:'next'}]]:[])]);
+  if(picked)$('v-'+picked).setAttribute('aria-pressed','true');
+}
+function testNext(){
+  const s=state;
+  if(s.i<4)s.i++;
+  else{s.end=true;if(s.list.every((q,i)=>s.picks[i]===rightWord(q))){save.open=1;keep()}}
+  render();scrollTo({top:0});
+}
+function testResults(){
+  const s=state,ok=s.list.filter((q,i)=>s.picks[i]===rightWord(q)).length,won=ok===5;
+  const items=s.list.map((q,i)=>{const[text,v,many,,why]=q,right=s.picks[i]===rightWord(q);
+    return `<li class="${right?'yes':'no'}"><p>${right?'✓':'✗'} ${text.replace(/[{}]/g,'').replace('___',many?`<b>${v}</b>`:`<b>${v}s</b>`)}</p><p class="why">${right?'':`You chose “${s.picks[i]}”. `}${why}</p></li>`}).join('');
+  $('rule').innerHTML=`<h2>${ok} of 5 right</h2><p class="label">${won?'Exam practice is open for you.':'You need all 5 to open Exam practice.'}</p><ul class="answers">${items}</ul>`;
+  say(won?'Well done!':'Read why, then try again.',won?'good':'');todo('');duck(won?'You did it!':'',won?'cap':'');
+  buttons(won?[['Go to the first page',()=>go(-1),{main:1,id:'done'}]]:[['Try again',startTest,{main:1,id:'retry'}],['Play first',()=>go(2),{id:'toPlay'}]]);
+}
+
 /* ---------- which screen is showing ---------- */
 function render(){
   stopExtras();
-  const s=state,practice=s.stage===2&&s.level!==null&&!s.end;
-  const panel=(s.stage===1&&s.q===2)||(s.stage===2&&!practice);
+  const s=state,practice=s.stage===2&&s.level!==null&&!s.end,test=s.stage===3&&!s.end,playing=practice||test;
+  const first=s.stage<0,tutorial=s.stage===0||s.stage===1;
+  const panel=first||(s.stage===1&&s.q===2)||(s.stage===2&&!practice)||(s.stage===3&&s.end);
+  $('home').hidden=!first;$('back').hidden=first;$('skiptut').hidden=$('track').hidden=!tutorial;
   [0,1,2].forEach(i=>i===s.stage?$('t'+i).setAttribute('aria-current','step'):$('t'+i).removeAttribute('aria-current'));
-  document.body.classList.toggle('practice',practice);
-  $('levels').hidden=$('train').hidden=!practice;todo('');
+  document.body.classList.toggle('practice',playing);
+  $(playing?'machine':'say').after($('controls'));
+  $('levels').hidden=!playing;$('train').hidden=!practice;todo('');
+  $('stop').setAttribute('aria-label',test?'Back to the first page':'Back to choose a level');
   $('machine').hidden=panel;$('rule').hidden=!panel;
   if(!practice)$('screen').className='screen';
-  if(s.stage===0){const r={...TOYS[s.toy],n:s.n};cover();cast(r);sentence(r,s.n>1?'N':'V',false);watchMsg();watchButtons();duck(s.step?'':'Let’s go!',s.step?'':'flag')}
+  if(first)start_page();
+  else if(s.stage===0){const r={...TOYS[s.toy],n:s.n};cover();cast(r);sentence(r,s.n>1?'N':'V',false);watchMsg();watchButtons();duck(s.step?'':'Let’s go!',s.step?'':'flag')}
   else if(s.stage===1){if(s.q===2){showRule();todo('Read the rule. Then tap “Try it yourself”.');duck('Good job!','jump')}else{askRule();duck()}}
+  else if(s.stage===3)s.end?testResults():testQuestion();
   else if(s.level===null)chooser();
   else if(s.end)results();
   else question();
@@ -433,13 +487,15 @@ function go(stage){
   if(busy)return;
   state={...S0,missed:[],stage};render();scrollTo({top:0,behavior:calm?'auto':'smooth'});
 }
-function stopTrain(){
-  busy=false;document.querySelectorAll('.ghost').forEach(e=>e.remove());go(2);
+/* leave at any moment, even while something is still moving */
+function leave(stage){
+  busy=false;document.querySelectorAll('.ghost').forEach(e=>e.remove());S.style.visibility='';$('machine').classList.remove('run');go(stage);
 }
 function place(k){if(!busy&&state.stage===1)placeRule(k)}
 [0,1,2].forEach(i=>$('t'+i).onclick=()=>go(i));
-$('stop').onclick=stopTrain;
-LEVELS.forEach((n,i)=>$('pick'+i).onclick=()=>startLevel(i));
-function start(d){const kept=d&&d.missed&&'level'in d;state=kept?d:{...S0,missed:[]};render();if(!kept)intro()}
+$('stop').onclick=()=>leave(state.stage===3?-1:2);
+$('back').onclick=()=>leave(state.stage===2&&state.level!==null?2:-1);
+$('skiptut').onclick=()=>leave(2);
+function start(d){const kept=d&&d.missed&&'level'in d;state=kept?d:{...S0,missed:[],stage:-1};render();if(!kept)intro()}
 window.claude?.hot?.snapshot?.(()=>state);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});

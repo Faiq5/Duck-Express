@@ -26,6 +26,18 @@ with sync_playwright() as p:
     check(page.locator("#intro").count() == 1, "intro missing")
     page.wait_for_timeout(4500)
     check(page.locator("#intro").count() == 0, "intro did not leave by itself")
+    page.screenshot(path=shots / "start.png")
+    seen = lambda pg: [s for s in ["#home", "#back", "#skiptut", "#track"] if pg.locator(s).is_visible()]
+    check("Where to?" in page.inner_text("#rule"), "no start screen")
+    check(seen(page) == ["#home"], f"start screen top: {seen(page)}")
+    check(page.locator("#exam").is_enabled() and "Locked" in page.inner_text("#exam"), "exam practice not locked")
+    page.click("#play")
+    check("Choose your train" in page.inner_text("#rule") and seen(page) == ["#back"], f"play screen: {seen(page)}")
+    page.click("#back")
+    check("Where to?" in page.inner_text("#rule"), "back from play")
+    page.click("#teach")
+    page.wait_for_timeout(600)
+    check(seen(page) == ["#back", "#skiptut", "#track"], f"tutorial top: {seen(page)}")
     page.screenshot(path=shots / "watch.png")
     check("Add a boy" in page.inner_text("#todo"), "no first instruction")
 
@@ -48,9 +60,24 @@ with sync_playwright() as p:
     page.click("#t2")
     page.wait_for_timeout(400)
     page.screenshot(path=shots / "choose.png")
+    for leave_by, after in [("#skiptut", "Choose your train"), ("#back", "Where to?")]:
+        for wait_ms in [100, 500]:
+            if page.locator("#home").is_hidden():
+                page.click("#back")
+            page.click("#teach")
+            page.click("#add", force=True)
+            page.wait_for_timeout(wait_ms)
+            page.click(leave_by)
+            page.wait_for_timeout(1800)
+            check(after in page.inner_text("#rule"), f"{leave_by} mid-animation")
+            check(page.locator("#controls button").count() == 0 and page.locator("div.ghost").count() == 0, f"{leave_by} left something behind")
+    if page.locator("#home").is_hidden():
+        page.click("#back")
+    page.click("#play")
 
     for level, name in enumerate(["easy", "medium", "hard"]):
-        page.click("#t2")
+        if level:
+            page.click("#choose", force=True)
         page.click(f"#lvl{level}")
         for i in range(8):
             q = page.evaluate(f"SETS[{level}][{i}]")
@@ -62,7 +89,8 @@ with sync_playwright() as p:
                 page.screenshot(path=shots / "hint-centre.png")
                 check(page.locator(".hintfly").count() == 1, "easy hint not in centre")
                 page.wait_for_timeout(1700)
-                check("Who is doing it?" in page.inner_text("#msg"), "easy hint not in box")
+                check("Who is doing it?" in page.inner_text("#box") and "Choose the correct verb." in page.inner_text("#box"), "easy hint and instruction not in box")
+                check(page.inner_text("#bubble") == "Hint!", "no Hint! bubble")
             else:
                 page.wait_for_timeout(900)
             page.screenshot(path=shots / f"{name}{i + 1}.png")
@@ -70,13 +98,13 @@ with sync_playwright() as p:
                 page.click(f"#v-{wrong}")
                 page.wait_for_timeout(1000)
                 bubble = page.inner_text("#bubble")
-                check(bubble == ("Oops!" if level == 2 else "Oops! One or many?"), f"{name} bubble: {bubble}")
+                check(bubble == ("Oops!" if level == 2 else "Hint!"), f"{name} bubble: {bubble}")
                 if level == 1:
                     page.screenshot(path=shots / "clue-centre.png")
                     check(page.locator(".hintfly").count() == 1, "medium clue not in centre")
                 page.wait_for_timeout(2200)
-                msg = page.inner_text("#msg")
-                want = ["so the verb has no S", "How many are doing it?", "Try again."][level]
+                msg = page.inner_text("#box")
+                want = ["so the verb has no S", "How many are doing it?", "Try again"][level]
                 check(want in msg, f"{name} wrong message: {msg}")
                 page.screenshot(path=shots / f"{name}-wrong.png")
             page.click(f"#v-{wrong if mystery else right}")
@@ -92,7 +120,7 @@ with sync_playwright() as p:
             check(loco > max(xs), f"{name}{i + 1} engine not in front")
             colour = page.evaluate("[...document.querySelectorAll('#train .seats')].map(e=>getComputedStyle(e).backgroundColor)")
             check(set(colour) == {["rgb(255, 77, 141)", "rgb(37, 99, 235)", "rgb(226, 59, 63)"][level]}, f"{name}{i + 1} colours {colour}")
-            check(page.locator("#msg.waiting").count() == 0, f"{name}{i + 1} hint box still blank")
+            check(page.locator("#box.waiting").count() == 0, f"{name}{i + 1} hint box still blank")
             check(page.locator("#train .car").count() == i + 1, f"{name}{i + 1}: {page.locator('#train .car').count()} carriages")
             check(page.locator("#train .car").nth(i).locator(".seats svg").count() >= 1, f"{name}{i + 1}: carriage empty")
             check(page.locator("div.ghost").count() == 0, f"{name}{i + 1}: ghost left behind")
@@ -119,6 +147,46 @@ with sync_playwright() as p:
         head = page.inner_text("#rule h2")
         check(head == "7 of 8 right first time", f"{name} score: {head}")
 
+    # the unlock test: one wrong keeps it locked, all five right opens it
+    def take(pg, wrong_at=None):
+        for i in range(5):
+            q = pg.evaluate("state.list[state.i]")
+            right = q[1] if q[2] else q[1] + "s"
+            wrong = q[1] + "s" if q[2] else q[1]
+            check(pg.locator("#next").count() == 0, "next shown before an answer")
+            if i == 0:
+                pg.click(f"#v-{wrong}")  # a student can change their answer before moving on
+            pg.click(f"#v-{wrong if i == wrong_at else right}")
+            if i == 2:
+                pg.screenshot(path=shots / "test-question.png")
+            pg.click("#next", force=True)
+    page.click("#back")
+    page.click("#back")
+    page.click("#exam")
+    check("Unlock test · 1 of 5" in page.inner_text("#chip"), "test did not start")
+    check(page.locator("#train").is_hidden() and page.locator("#home").is_hidden(), "test screen has extras")
+    page.click("#stop")
+    check("Locked" in page.inner_text("#exam"), "back from the test")
+    page.click("#exam")
+    take(page, wrong_at=3)
+    check(page.inner_text("#rule h2") == "4 of 5 right", "score after one wrong")
+    check(page.locator(".answers li").count() == 5 and page.locator(".answers li.no").count() == 1, "answer list")
+    page.screenshot(path=shots / "test-fail.png", full_page=True)
+    page.click("#back")
+    check("Locked" in page.inner_text("#exam"), "opened with one wrong")
+    page.click("#exam")
+    take(page, wrong_at=0)
+    page.click("#retry", force=True)
+    take(page)
+    check("Exam practice is open" in page.inner_text("#rule"), "not opened with all right")
+    page.screenshot(path=shots / "test-pass.png", full_page=True)
+    page.click("#done", force=True)
+    check("Open for you" in page.inner_text("#exam") and page.locator("#exam").is_disabled(), "first page after passing")
+    page.screenshot(path=shots / "start-open.png")
+    page.reload()
+    page.click("#skip", force=True)
+    check("Open for you" in page.inner_text("#exam"), "unlock not remembered")
+
     page.click("#duck")
     check(page.inner_text("#bubble") == "Ha ha! That tickles!", "tickle line")
     for _ in range(3):
@@ -129,12 +197,44 @@ with sync_playwright() as p:
     wide.on("pageerror", lambda e: errors.append(str(e)))
     wide.goto((root / "index.html").as_uri())
     wide.click("#skip")
-    wide.click("#t2")
+    wide.click("#play")
     wide.click("#lvl1")
     wide.wait_for_timeout(1200)
     wide.screenshot(path=shots / "wide.png")
     sideways = page.evaluate("document.documentElement.scrollWidth > innerWidth")
     check(not sideways, "page scrolls sideways on phone")
+
+    # on a small phone, the buttons a student needs next are on the screen
+    small = browser.new_page(viewport={"width": 360, "height": 700})
+    small.on("pageerror", lambda e: errors.append(str(e)))
+    small.goto((root / "index.html").as_uri())
+    on_screen = lambda sel: small.evaluate("s => document.querySelector(s).getBoundingClientRect().bottom <= innerHeight + 4", sel)  # +4: the button pulses
+    small.click("#skip", force=True)
+    small.wait_for_timeout(300)
+    small.screenshot(path=shots / "small-start.png")
+    check(on_screen("#exam"), "start buttons off a small screen")
+    small.click("#exam")
+    small.click("#v-" + small.evaluate("state.list[0][1]"))
+    small.screenshot(path=shots / "small-test.png")
+    check(on_screen("#next"), "test Next is off a small screen")
+    small.click("#stop")
+    small.click("#teach")
+    for sel, pause in [("#add", 1900), ("#take", 1900), ("#toy-girl", 900), ("#add", 2400)]:
+        small.click(sel, force=True)
+        small.wait_for_timeout(pause)
+    check(on_screen("#toRule"), "Find the rule is off a small screen")
+    small.screenshot(path=shots / "small-watch.png")
+    small.click("#skiptut")
+    small.screenshot(path=shots / "small-play.png")
+    small.click("#lvl0")
+    small.wait_for_timeout(3200)
+    verb = small.evaluate("SETS[0][0][2] ? SETS[0][0][1] : SETS[0][0][1] + 's'")
+    check(on_screen("#v-" + verb) and on_screen("#box"), "answers or hint off a small screen")
+    small.click("#v-" + verb, force=True)
+    small.wait_for_selector("#next", timeout=15000)
+    check(on_screen("#next"), "Next sentence is off a small screen")
+    small.screenshot(path=shots / "small-practice.png")
+    check(small.locator("#home").is_hidden(), "Kairos Home shows in practice")
     browser.close()
 
 print("errors:", errors)
