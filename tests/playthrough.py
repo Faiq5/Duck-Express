@@ -1,0 +1,141 @@
+"""Plays every sentence at every level in headless Chrome, checks behaviour and saves screenshots."""
+import os
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+root = Path(__file__).resolve().parent.parent / "public"
+shots = Path("/tmp/duck-express-shots")
+shots.mkdir(exist_ok=True)
+errors, problems = [], []
+
+
+def check(cond, what):
+    if not cond:
+        problems.append(what)
+
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(executable_path=os.environ.get("CHROME"))
+    page = browser.new_page(viewport={"width": 390, "height": 844})
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("console", lambda m: errors.append(m.text) if m.type == "error" and "font" not in m.text.lower() and "Failed to load" not in m.text else None)
+    page.goto((root / "index.html").as_uri())
+    for n, t in enumerate([900, 1600, 1700]):
+        page.wait_for_timeout(t)
+        page.screenshot(path=shots / f"intro{n}.png")
+    check(page.locator("#intro").count() == 1, "intro missing")
+    page.wait_for_timeout(4500)
+    check(page.locator("#intro").count() == 0, "intro did not leave by itself")
+    page.screenshot(path=shots / "watch.png")
+    check("Add a boy" in page.inner_text("#todo"), "no first instruction")
+
+    page.click("#add", force=True)
+    page.wait_for_timeout(1800)
+    check("Take one out" in page.inner_text("#todo"), "take instruction")
+    page.click("#take", force=True)
+    page.wait_for_timeout(1800)
+    check("Girl or Cat" in page.inner_text("#todo"), "toy instruction")
+    page.screenshot(path=shots / "watch2.png")
+    page.click("#t1")
+    page.screenshot(path=shots / "rule-ask.png")
+    check("Tap the word" in page.inner_text("#todo"), "rule instruction")
+    page.click("#wV", force=True)
+    page.wait_for_timeout(2400)
+    page.click("#wN", force=True)
+    page.wait_for_timeout(2400)
+    check("You found the rule" in page.inner_text("#rule"), "rule screen missing")
+
+    page.click("#t2")
+    page.wait_for_timeout(400)
+    page.screenshot(path=shots / "choose.png")
+
+    for level, name in enumerate(["easy", "medium", "hard"]):
+        page.click("#t2")
+        page.click(f"#lvl{level}")
+        for i in range(8):
+            q = page.evaluate(f"SETS[{level}][{i}]")
+            verb, many, mystery = q[1], q[2], len(q) > 5
+            right = verb if many else verb + "s"
+            wrong = verb + "s" if many else verb
+            if level == 0 and i == 0:
+                page.wait_for_timeout(900)
+                page.screenshot(path=shots / "hint-centre.png")
+                check(page.locator(".hintfly").count() == 1, "easy hint not in centre")
+                page.wait_for_timeout(1700)
+                check("Who is doing it?" in page.inner_text("#msg"), "easy hint not in box")
+            else:
+                page.wait_for_timeout(900)
+            page.screenshot(path=shots / f"{name}{i + 1}.png")
+            if i == 1 and not mystery:
+                page.click(f"#v-{wrong}")
+                page.wait_for_timeout(1000)
+                bubble = page.inner_text("#bubble")
+                check(bubble == ("Oops!" if level == 2 else "Oops! One or many?"), f"{name} bubble: {bubble}")
+                if level == 1:
+                    page.screenshot(path=shots / "clue-centre.png")
+                    check(page.locator(".hintfly").count() == 1, "medium clue not in centre")
+                page.wait_for_timeout(2200)
+                msg = page.inner_text("#msg")
+                want = ["so the verb has no S", "How many are doing it?", "Try again."][level]
+                check(want in msg, f"{name} wrong message: {msg}")
+                page.screenshot(path=shots / f"{name}-wrong.png")
+            page.click(f"#v-{wrong if mystery else right}")
+            if i == 3:
+                page.wait_for_timeout(2200 if mystery else 1500)
+                page.screenshot(path=shots / f"{name}-boarding.png")
+                page.wait_for_timeout(2500)
+            else:
+                page.wait_for_timeout(5000 if mystery else 3800)
+            xs = page.evaluate("[...document.querySelectorAll('#train .car')].map(e=>e.getBoundingClientRect().x)")
+            check(xs == sorted(xs, reverse=True) and len(set(round(x) for x in xs)) == i + 1, f"{name}{i + 1} order {xs}")
+            loco = page.evaluate("document.querySelector('#train .loco').getBoundingClientRect().x")
+            check(loco > max(xs), f"{name}{i + 1} engine not in front")
+            colour = page.evaluate("[...document.querySelectorAll('#train .seats')].map(e=>getComputedStyle(e).backgroundColor)")
+            check(set(colour) == {["rgb(255, 77, 141)", "rgb(37, 99, 235)", "rgb(226, 59, 63)"][level]}, f"{name}{i + 1} colours {colour}")
+            check(page.locator("#msg.waiting").count() == 0, f"{name}{i + 1} hint box still blank")
+            check(page.locator("#train .car").count() == i + 1, f"{name}{i + 1}: {page.locator('#train .car').count()} carriages")
+            check(page.locator("#train .car").nth(i).locator(".seats svg").count() >= 1, f"{name}{i + 1}: carriage empty")
+            check(page.locator("div.ghost").count() == 0, f"{name}{i + 1}: ghost left behind")
+            if i == 7:
+                page.wait_for_timeout(1500)
+                page.screenshot(path=shots / f"{name}-full.png")
+            check(page.locator("#next").count() == 1, f"{name}{i + 1}: no next button")
+            msg = page.inner_text("#msg")
+            check(msg.startswith("Good guess!" if mystery else "Correct!"), f"{name}{i + 1}: {msg}")
+            shown = page.inner_text("#bl").replace("\n", "")
+            check(shown == right, f"{name}{i + 1}: blank shows {shown}, wanted {right}")
+            if i == 4:
+                page.screenshot(path=shots / f"{name}-answered.png")
+            page.click("#next", force=True)
+            page.wait_for_timeout(200)
+        page.wait_for_timeout(2000)
+        page.screenshot(path=shots / f"{name}-results.png", full_page=True)
+        colour = page.evaluate("[...document.querySelectorAll('#full .seats')].map(e=>getComputedStyle(e).backgroundColor)")
+        check(colour == [["rgb(255, 77, 141)", "rgb(37, 99, 235)", "rgb(226, 59, 63)"][level]] * 8, f"{name} result colours {colour}")
+        own = page.evaluate("document.querySelector('.mytrain .car1 rect').getAttribute('fill')")
+        check(own == ["#ff4d8d", "#2563eb", "#e23b3f"][level], f"{name} own carriage {own}")
+        xs = page.evaluate("[...document.querySelectorAll('#full .car')].map(e=>e.getBoundingClientRect().x)")
+        check(xs == sorted(xs, reverse=True), f"{name} result order {xs}")
+        head = page.inner_text("#rule h2")
+        check(head == "7 of 8 right first time", f"{name} score: {head}")
+
+    page.click("#duck")
+    check(page.inner_text("#bubble") == "Ha ha! That tickles!", "tickle line")
+    for _ in range(3):
+        page.click("#duck")
+    check(page.inner_text("#bubble") == "Back to work!", "back to work line")
+
+    wide = browser.new_page(viewport={"width": 1100, "height": 800})
+    wide.on("pageerror", lambda e: errors.append(str(e)))
+    wide.goto((root / "index.html").as_uri())
+    wide.click("#skip")
+    wide.click("#t2")
+    wide.click("#lvl1")
+    wide.wait_for_timeout(1200)
+    wide.screenshot(path=shots / "wide.png")
+    sideways = page.evaluate("document.documentElement.scrollWidth > innerWidth")
+    check(not sideways, "page scrolls sideways on phone")
+    browser.close()
+
+print("errors:", errors)
+print("problems:", problems)

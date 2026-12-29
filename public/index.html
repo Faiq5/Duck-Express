@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Duck Express: Subject-Verb Agreement</title>
+<meta name="description" content="Duck Express: a free subject-verb agreement game. Fill the train with passengers by choosing the correct verb.">
+<meta name="theme-color" content="#0e5a60">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='18' r='12' fill='%23ffd23f' stroke='%231d1743' stroke-width='2'/%3E%3Cpath d='M24 17h7l-7 5z' fill='%23f59a3d'/%3E%3Ccircle cx='20' cy='14' r='2' fill='%231d1743'/%3E%3Cpath d='M7 10q9-11 18 0z' fill='%232563eb' stroke='%231d1743' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="band"></div>
+<header>
+  <h1>Duck Express</h1>
+  <p class="subject">Subject-Verb Agreement</p>
+  <nav class="track" aria-label="Steps">
+    <button type="button" id="t0">1. Watch</button><button type="button" id="t1">2. Find the rule</button><button type="button" id="t2">3. Your turn</button>
+  </nav>
+</header>
+<main>
+<div class="levels" id="levels" aria-label="Level" hidden><button type="button" id="stop" aria-label="Stop the train and choose a level">&#9664; Back</button><button type="button" id="pick0">Easy</button><button type="button" id="pick1">Medium</button><button type="button" id="pick2">Hard</button></div>
+<div class="train" id="train" role="img" hidden></div>
+<section class="machine" id="machine" aria-label="The machine">
+  <svg class="gear l" viewBox="-30 -30 60 60" aria-hidden="true"></svg><svg class="gear r" viewBox="-30 -30 60 60" aria-hidden="true"></svg>
+  <svg class="hopper" viewBox="0 0 150 42" aria-hidden="true"><path d="M4 3H146L116 42H34Z" fill="#ffb200" stroke="#1d1743" stroke-width="4" stroke-linejoin="round"/><path d="M20 14H130" stroke="#fff5d6" stroke-width="5" stroke-dasharray="10 8"/></svg>
+  <div class="window"><span class="count" id="count"></span><div id="cast" style="display:contents"></div><div class="cover" id="cover"></div></div>
+  <div class="screen" id="screen"></div>
+</section>
+
+<section class="rule" id="rule" hidden></section>
+
+<div class="duckrow"><button type="button" id="duck" aria-label="Tickle the duck"></button><p id="bubble" aria-live="polite" hidden></p></div>
+<p class="msg" id="msg" aria-live="polite"></p>
+<p class="todo" id="todo" aria-live="polite" hidden></p>
+<div class="controls" id="controls"></div>
+<p class="home"><a href="https://thekairoseducation.com/">&#8249; Kairos Education</a></p>
+</main>
+
+<script src="questions/station1.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
