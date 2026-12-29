@@ -26,6 +26,18 @@ with sync_playwright() as p:
     check(page.locator("#intro").count() == 1, "intro missing")
     page.wait_for_timeout(4500)
     check(page.locator("#intro").count() == 0, "intro did not leave by itself")
+    page.screenshot(path=shots / "start.png")
+    seen = lambda pg: [s for s in ["#home", "#back", "#skiptut", "#track"] if pg.locator(s).is_visible()]
+    check("Where to?" in page.inner_text("#rule"), "no start screen")
+    check(seen(page) == ["#home"], f"start screen top: {seen(page)}")
+    check(page.locator("#exam").is_disabled() and "Coming soon" in page.inner_text("#exam"), "exam practice not marked coming soon")
+    page.click("#play")
+    check("Choose your train" in page.inner_text("#rule") and seen(page) == ["#back"], f"play screen: {seen(page)}")
+    page.click("#back")
+    check("Where to?" in page.inner_text("#rule"), "back from play")
+    page.click("#teach")
+    page.wait_for_timeout(600)
+    check(seen(page) == ["#back", "#skiptut", "#track"], f"tutorial top: {seen(page)}")
     page.screenshot(path=shots / "watch.png")
     check("Add a boy" in page.inner_text("#todo"), "no first instruction")
 
@@ -48,9 +60,24 @@ with sync_playwright() as p:
     page.click("#t2")
     page.wait_for_timeout(400)
     page.screenshot(path=shots / "choose.png")
+    for leave_by, after in [("#skiptut", "Choose your train"), ("#back", "Where to?")]:
+        for wait_ms in [100, 500]:
+            if page.locator("#home").is_hidden():
+                page.click("#back")
+            page.click("#teach")
+            page.click("#add", force=True)
+            page.wait_for_timeout(wait_ms)
+            page.click(leave_by)
+            page.wait_for_timeout(1800)
+            check(after in page.inner_text("#rule"), f"{leave_by} mid-animation")
+            check(page.locator("#controls button").count() == 0 and page.locator("div.ghost").count() == 0, f"{leave_by} left something behind")
+    if page.locator("#home").is_hidden():
+        page.click("#back")
+    page.click("#play")
 
     for level, name in enumerate(["easy", "medium", "hard"]):
-        page.click("#t2")
+        if level:
+            page.click("#choose", force=True)
         page.click(f"#lvl{level}")
         for i in range(8):
             q = page.evaluate(f"SETS[{level}][{i}]")
@@ -130,7 +157,7 @@ with sync_playwright() as p:
     wide.on("pageerror", lambda e: errors.append(str(e)))
     wide.goto((root / "index.html").as_uri())
     wide.click("#skip")
-    wide.click("#t2")
+    wide.click("#play")
     wide.click("#lvl1")
     wide.wait_for_timeout(1200)
     wide.screenshot(path=shots / "wide.png")
@@ -143,11 +170,17 @@ with sync_playwright() as p:
     small.goto((root / "index.html").as_uri())
     on_screen = lambda sel: small.evaluate("s => document.querySelector(s).getBoundingClientRect().bottom <= innerHeight + 4", sel)  # +4: the button pulses
     small.click("#skip", force=True)
+    small.wait_for_timeout(300)
+    small.screenshot(path=shots / "small-start.png")
+    check(on_screen("#exam"), "start buttons off a small screen")
+    small.click("#teach")
     for sel, pause in [("#add", 1900), ("#take", 1900), ("#toy-girl", 900), ("#add", 2400)]:
         small.click(sel, force=True)
         small.wait_for_timeout(pause)
     check(on_screen("#toRule"), "Find the rule is off a small screen")
-    small.click("#t2")
+    small.screenshot(path=shots / "small-watch.png")
+    small.click("#skiptut")
+    small.screenshot(path=shots / "small-play.png")
     small.click("#lvl0")
     small.wait_for_timeout(3200)
     verb = small.evaluate("SETS[0][0][2] ? SETS[0][0][1] : SETS[0][0][1] + 's'")
@@ -155,6 +188,8 @@ with sync_playwright() as p:
     small.click("#v-" + verb, force=True)
     small.wait_for_selector("#next", timeout=15000)
     check(on_screen("#next"), "Next sentence is off a small screen")
+    small.screenshot(path=shots / "small-practice.png")
+    check(small.locator("#home").is_hidden(), "Kairos Home shows in practice")
     browser.close()
 
 print("errors:", errors)

@@ -86,8 +86,11 @@ async function change(d){
   $('machine').classList.add('run');
   const r={...TOYS[s.toy],n:s.n};
   if(d<0)await move($('cast').lastElementChild,[{transform:'none'},{transform:'translateY(-180px)'}],380,{easing:'ease-in'});
+  if(state!==s)return;
   cast(r);if(d>0)await drop($('cast').lastElementChild);
+  if(state!==s)return;
   if((old>1)!==(s.n>1))await jumpS(s.n>1?'N':'V');
+  if(state!==s)return;
   $('machine').classList.remove('run');
   if(s.step===0&&d>0)s.step=1;else if(s.step===1&&s.n===1)s.step=2;else if(s.step===2&&s.toy!=='boy'&&d>0)s.step=3;
   watchMsg();
@@ -97,14 +100,15 @@ async function change(d){
 
 /* ---------- 2. Find the rule ---------- */
 async function placeRule(k){
-  busy=true;const right=state.q===0?'V':'N';
+  const s=state;busy=true;const right=s.q===0?'V':'N';
   await jumpS(k);
+  if(state!==s)return;
   if(k!==right){duck('Oops! One or many?','point');
     move($('machine'),[{transform:'none'},{transform:'translateX(-8px)'},{transform:'translateX(8px)'},{transform:'none'}],350);
     say(state.q===0?'“Boys” means more than one boy, but only one is in the window.':'“Plays” is for one boy, but two are in the window.','bad');
     todo('Try again: tap the other word.');busy=false;return;
   }
-  duck('Good job!','jump');await run(900);state.q++;busy=false;render();
+  duck('Good job!','jump');await run(900);if(state!==s)return;s.q++;busy=false;render();
 }
 function showRule(){
   const p=n=>`<svg viewBox="0 0 ${n*110+10} 112" aria-hidden="true">${Array.from({length:n},(_,i)=>`<g transform="translate(${i*110} 0)">${DRAW.boy(i)}</g>`).join('')}</svg>`;
@@ -316,6 +320,16 @@ function myTrain(fresh){
 }
 const ticket=(fresh)=>`<p class="label">My ticket</p><div class="stamps">${LEVELS.map((n,i)=>`<span class="stamp ${save.stamps[i]?'on':''} ${fresh===i?'thump':''}">${save.stamps[i]?'✓ ':''}${n}</span>`).join('')}</div>`;
 
+/* ---------- the first page ---------- */
+function start_page(){
+  $('rule').innerHTML=`<h2>Where to?</h2>
+  <button type="button" class="way" id="teach"><b>Teach me</b><span>New here? Start with this.</span></button>
+  <button type="button" class="way" id="play"><b>Play</b><span>Easy, Medium or Hard</span></button>
+  <button type="button" class="way" id="exam" disabled><b>Exam practice</b><span>With a timer, like the board paper</span><em>Coming soon</em></button>`;
+  $('teach').onclick=()=>go(0);$('play').onclick=()=>go(2);
+  say('Tap one button.');todo('');duck('All aboard!','flag');buttons([]);
+}
+
 /* ---------- the practice sets ---------- */
 function chooser(){
   $('rule').innerHTML=`<h2>Choose your train</h2><p class="label">Tap Easy, Medium or Hard.</p><div class="lvls">${LEVELS.map((n,i)=>`<button type="button" class="lvl" id="lvl${i}"><b>${n}</b><span>${HELP[i]}</span></button>`).join('')}</div>${ticket()}${myTrain()}`;
@@ -419,14 +433,17 @@ function confetti(){
 function render(){
   stopExtras();
   const s=state,practice=s.stage===2&&s.level!==null&&!s.end;
-  const panel=(s.stage===1&&s.q===2)||(s.stage===2&&!practice);
+  const first=s.stage<0,tutorial=s.stage===0||s.stage===1;
+  const panel=first||(s.stage===1&&s.q===2)||(s.stage===2&&!practice);
+  $('home').hidden=!first;$('back').hidden=first;$('skiptut').hidden=$('track').hidden=!tutorial;
   [0,1,2].forEach(i=>i===s.stage?$('t'+i).setAttribute('aria-current','step'):$('t'+i).removeAttribute('aria-current'));
   document.body.classList.toggle('practice',practice);
   $(practice?'machine':'say').after($('controls'));
   $('levels').hidden=$('train').hidden=!practice;todo('');
   $('machine').hidden=panel;$('rule').hidden=!panel;
   if(!practice)$('screen').className='screen';
-  if(s.stage===0){const r={...TOYS[s.toy],n:s.n};cover();cast(r);sentence(r,s.n>1?'N':'V',false);watchMsg();watchButtons();duck(s.step?'':'Let’s go!',s.step?'':'flag')}
+  if(first)start_page();
+  else if(s.stage===0){const r={...TOYS[s.toy],n:s.n};cover();cast(r);sentence(r,s.n>1?'N':'V',false);watchMsg();watchButtons();duck(s.step?'':'Let’s go!',s.step?'':'flag')}
   else if(s.stage===1){if(s.q===2){showRule();todo('Read the rule. Then tap “Try it yourself”.');duck('Good job!','jump')}else{askRule();duck()}}
   else if(s.level===null)chooser();
   else if(s.end)results();
@@ -436,12 +453,15 @@ function go(stage){
   if(busy)return;
   state={...S0,missed:[],stage};render();scrollTo({top:0,behavior:calm?'auto':'smooth'});
 }
-function stopTrain(){
-  busy=false;document.querySelectorAll('.ghost').forEach(e=>e.remove());go(2);
+/* leave at any moment, even while something is still moving */
+function leave(stage){
+  busy=false;document.querySelectorAll('.ghost').forEach(e=>e.remove());S.style.visibility='';$('machine').classList.remove('run');go(stage);
 }
 function place(k){if(!busy&&state.stage===1)placeRule(k)}
 [0,1,2].forEach(i=>$('t'+i).onclick=()=>go(i));
-$('stop').onclick=stopTrain;
-function start(d){const kept=d&&d.missed&&'level'in d;state=kept?d:{...S0,missed:[]};render();if(!kept)intro()}
+$('stop').onclick=()=>leave(2);
+$('back').onclick=()=>leave(state.stage===2&&state.level!==null?2:-1);
+$('skiptut').onclick=()=>leave(2);
+function start(d){const kept=d&&d.missed&&'level'in d;state=kept?d:{...S0,missed:[],stage:-1};render();if(!kept)intro()}
 window.claude?.hot?.snapshot?.(()=>state);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
