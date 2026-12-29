@@ -35,8 +35,12 @@ button:focus-visible{outline:4px solid var(--pink);outline-offset:3px}
 #pick1[aria-pressed=true],#lvl1{background:#2563eb;color:#fff}
 #pick2[aria-pressed=true],#lvl2{background:#e23b3f;color:#fff}
 #lvl0{background:var(--pink)}
-.practice h1,.practice .subject,.practice .home{display:none}
-.home{text-align:center;margin-top:18px}.home a{display:inline-block;color:var(--paper);font-weight:700;font-size:.95rem;padding:10px}
+.practice h1,.practice .subject{display:none}
+.top{width:min(560px,calc(100% - 28px));margin:4px auto 0}
+.homebtn{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border:3px solid var(--ink);border-radius:12px;background:var(--paper);color:var(--ink);font-weight:700;font-size:.9rem;text-decoration:none;box-shadow:0 3px 0 var(--ink)}
+.homebtn:active{translate:0 2px;box-shadow:0 1px 0 var(--ink)}
+.homebtn:focus-visible{outline:4px solid var(--pink);outline-offset:3px}
+.homebtn svg{width:18px;height:18px}
 .subject{color:var(--paper);font-weight:700;font-size:1.05rem;margin-top:6px}
 @media (max-height:780px){header{padding-top:0}header h1{font-size:1.35rem}.subject{font-size:.9rem;margin-top:2px}
 body:not(.practice) .track{margin-top:6px}body:not(.practice) .track button{min-height:38px}
