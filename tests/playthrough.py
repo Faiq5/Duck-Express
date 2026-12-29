@@ -62,7 +62,8 @@ with sync_playwright() as p:
                 page.screenshot(path=shots / "hint-centre.png")
                 check(page.locator(".hintfly").count() == 1, "easy hint not in centre")
                 page.wait_for_timeout(1700)
-                check("Who is doing it?" in page.inner_text("#msg"), "easy hint not in box")
+                check("Who is doing it?" in page.inner_text("#box") and "Choose the correct verb." in page.inner_text("#box"), "easy hint and instruction not in box")
+                check(page.inner_text("#bubble") == "Hint!", "no Hint! bubble")
             else:
                 page.wait_for_timeout(900)
             page.screenshot(path=shots / f"{name}{i + 1}.png")
@@ -70,13 +71,13 @@ with sync_playwright() as p:
                 page.click(f"#v-{wrong}")
                 page.wait_for_timeout(1000)
                 bubble = page.inner_text("#bubble")
-                check(bubble == ("Oops!" if level == 2 else "Oops! One or many?"), f"{name} bubble: {bubble}")
+                check(bubble == ("Oops!" if level == 2 else "Hint!"), f"{name} bubble: {bubble}")
                 if level == 1:
                     page.screenshot(path=shots / "clue-centre.png")
                     check(page.locator(".hintfly").count() == 1, "medium clue not in centre")
                 page.wait_for_timeout(2200)
-                msg = page.inner_text("#msg")
-                want = ["so the verb has no S", "How many are doing it?", "Try again."][level]
+                msg = page.inner_text("#box")
+                want = ["so the verb has no S", "How many are doing it?", "Try again"][level]
                 check(want in msg, f"{name} wrong message: {msg}")
                 page.screenshot(path=shots / f"{name}-wrong.png")
             page.click(f"#v-{wrong if mystery else right}")
@@ -92,7 +93,7 @@ with sync_playwright() as p:
             check(loco > max(xs), f"{name}{i + 1} engine not in front")
             colour = page.evaluate("[...document.querySelectorAll('#train .seats')].map(e=>getComputedStyle(e).backgroundColor)")
             check(set(colour) == {["rgb(255, 77, 141)", "rgb(37, 99, 235)", "rgb(226, 59, 63)"][level]}, f"{name}{i + 1} colours {colour}")
-            check(page.locator("#msg.waiting").count() == 0, f"{name}{i + 1} hint box still blank")
+            check(page.locator("#box.waiting").count() == 0, f"{name}{i + 1} hint box still blank")
             check(page.locator("#train .car").count() == i + 1, f"{name}{i + 1}: {page.locator('#train .car').count()} carriages")
             check(page.locator("#train .car").nth(i).locator(".seats svg").count() >= 1, f"{name}{i + 1}: carriage empty")
             check(page.locator("div.ghost").count() == 0, f"{name}{i + 1}: ghost left behind")
@@ -135,6 +136,25 @@ with sync_playwright() as p:
     wide.screenshot(path=shots / "wide.png")
     sideways = page.evaluate("document.documentElement.scrollWidth > innerWidth")
     check(not sideways, "page scrolls sideways on phone")
+
+    # on a small phone, the buttons a student needs next are on the screen
+    small = browser.new_page(viewport={"width": 360, "height": 700})
+    small.on("pageerror", lambda e: errors.append(str(e)))
+    small.goto((root / "index.html").as_uri())
+    on_screen = lambda sel: small.evaluate("s => document.querySelector(s).getBoundingClientRect().bottom <= innerHeight + 4", sel)  # +4: the button pulses
+    small.click("#skip", force=True)
+    for sel, pause in [("#add", 1900), ("#take", 1900), ("#toy-girl", 900), ("#add", 2400)]:
+        small.click(sel, force=True)
+        small.wait_for_timeout(pause)
+    check(on_screen("#toRule"), "Find the rule is off a small screen")
+    small.click("#t2")
+    small.click("#lvl0")
+    small.wait_for_timeout(3200)
+    verb = small.evaluate("SETS[0][0][2] ? SETS[0][0][1] : SETS[0][0][1] + 's'")
+    check(on_screen("#v-" + verb) and on_screen("#box"), "answers or hint off a small screen")
+    small.click("#v-" + verb, force=True)
+    small.wait_for_selector("#next", timeout=15000)
+    check(on_screen("#next"), "Next sentence is off a small screen")
     browser.close()
 
 print("errors:", errors)

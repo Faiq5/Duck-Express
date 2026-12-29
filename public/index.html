@@ -20,7 +20,7 @@
   </nav>
 </header>
 <main>
-<div class="levels" id="levels" aria-label="Level" hidden><button type="button" id="stop" aria-label="Stop the train and choose a level">&#9664; Back</button><button type="button" id="pick0">Easy</button><button type="button" id="pick1">Medium</button><button type="button" id="pick2">Hard</button></div>
+<div class="levels" id="levels" hidden><a class="homebtn" href="https://thekairoseducation.com/" aria-label="Kairos Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11L12 3L21 11M6 9V20H18V9M10 20V14H14V20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a><button type="button" id="stop" aria-label="Stop the train and choose a level">&#9664; Back</button><span class="chip" id="chip"></span></div>
 <div class="train" id="train" role="img" hidden></div>
 <section class="machine" id="machine" aria-label="The machine">
   <svg class="gear l" viewBox="-30 -30 60 60" aria-hidden="true"></svg><svg class="gear r" viewBox="-30 -30 60 60" aria-hidden="true"></svg>
@@ -31,9 +31,8 @@
 
 <section class="rule" id="rule" hidden></section>
 
-<div class="duckrow"><button type="button" id="duck" aria-label="Tickle the duck"></button><p id="bubble" aria-live="polite" hidden></p></div>
-<p class="msg" id="msg" aria-live="polite"></p>
-<p class="todo" id="todo" aria-live="polite" hidden></p>
+<div class="duckrow" id="say"><p id="bubble" aria-live="polite" hidden></p><button type="button" id="duck" aria-label="Tickle the duck"></button>
+<div class="box" id="box"><p class="msg" id="msg" aria-live="polite"></p><p class="todo" id="todo" aria-live="polite" hidden></p></div></div>
 <div class="controls" id="controls"></div>
 </main>
 
