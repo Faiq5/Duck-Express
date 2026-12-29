@@ -25,7 +25,8 @@ A grammar game for Class 11 and 12 students. Station 1: play / plays.
 - `public/fonts/` - the fonts and their licences (no calls to Google)
 - `tests/` - plays through the game and reports problems (needs Python and Playwright)
 
-The first page offers Teach me (the tutorial), Play, and Exam practice (not built yet).
+The first page offers Teach me (the tutorial), Play, and Exam practice (not built yet). Exam practice is locked until a student gets 5 Hard sentences right.
+There is no sign-up: this is saved in the student's own browser.
 
 The game plays the first 8 questions of each level. Extra questions are not shown yet.
 

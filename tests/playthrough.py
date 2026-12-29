@@ -30,7 +30,7 @@ with sync_playwright() as p:
     seen = lambda pg: [s for s in ["#home", "#back", "#skiptut", "#track"] if pg.locator(s).is_visible()]
     check("Where to?" in page.inner_text("#rule"), "no start screen")
     check(seen(page) == ["#home"], f"start screen top: {seen(page)}")
-    check(page.locator("#exam").is_disabled() and "Coming soon" in page.inner_text("#exam"), "exam practice not marked coming soon")
+    check(page.locator("#exam").is_enabled() and "Locked" in page.inner_text("#exam"), "exam practice not locked")
     page.click("#play")
     check("Choose your train" in page.inner_text("#rule") and seen(page) == ["#back"], f"play screen: {seen(page)}")
     page.click("#back")
@@ -147,6 +147,46 @@ with sync_playwright() as p:
         head = page.inner_text("#rule h2")
         check(head == "7 of 8 right first time", f"{name} score: {head}")
 
+    # the unlock test: one wrong keeps it locked, all five right opens it
+    def take(pg, wrong_at=None):
+        for i in range(5):
+            q = pg.evaluate("state.list[state.i]")
+            right = q[1] if q[2] else q[1] + "s"
+            wrong = q[1] + "s" if q[2] else q[1]
+            check(pg.locator("#next").count() == 0, "next shown before an answer")
+            if i == 0:
+                pg.click(f"#v-{wrong}")  # a student can change their answer before moving on
+            pg.click(f"#v-{wrong if i == wrong_at else right}")
+            if i == 2:
+                pg.screenshot(path=shots / "test-question.png")
+            pg.click("#next", force=True)
+    page.click("#back")
+    page.click("#back")
+    page.click("#exam")
+    check("Unlock test · 1 of 5" in page.inner_text("#chip"), "test did not start")
+    check(page.locator("#train").is_hidden() and page.locator("#home").is_hidden(), "test screen has extras")
+    page.click("#stop")
+    check("Locked" in page.inner_text("#exam"), "back from the test")
+    page.click("#exam")
+    take(page, wrong_at=3)
+    check(page.inner_text("#rule h2") == "4 of 5 right", "score after one wrong")
+    check(page.locator(".answers li").count() == 5 and page.locator(".answers li.no").count() == 1, "answer list")
+    page.screenshot(path=shots / "test-fail.png", full_page=True)
+    page.click("#back")
+    check("Locked" in page.inner_text("#exam"), "opened with one wrong")
+    page.click("#exam")
+    take(page, wrong_at=0)
+    page.click("#retry", force=True)
+    take(page)
+    check("Exam practice is open" in page.inner_text("#rule"), "not opened with all right")
+    page.screenshot(path=shots / "test-pass.png", full_page=True)
+    page.click("#done", force=True)
+    check("Open for you" in page.inner_text("#exam") and page.locator("#exam").is_disabled(), "first page after passing")
+    page.screenshot(path=shots / "start-open.png")
+    page.reload()
+    page.click("#skip", force=True)
+    check("Open for you" in page.inner_text("#exam"), "unlock not remembered")
+
     page.click("#duck")
     check(page.inner_text("#bubble") == "Ha ha! That tickles!", "tickle line")
     for _ in range(3):
@@ -173,6 +213,11 @@ with sync_playwright() as p:
     small.wait_for_timeout(300)
     small.screenshot(path=shots / "small-start.png")
     check(on_screen("#exam"), "start buttons off a small screen")
+    small.click("#exam")
+    small.click("#v-" + small.evaluate("state.list[0][1]"))
+    small.screenshot(path=shots / "small-test.png")
+    check(on_screen("#next"), "test Next is off a small screen")
+    small.click("#stop")
     small.click("#teach")
     for sel, pause in [("#add", 1900), ("#take", 1900), ("#toy-girl", 900), ("#add", 2400)]:
         small.click(sel, force=True)
