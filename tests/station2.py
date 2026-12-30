@@ -220,6 +220,12 @@ with sync_playwright() as p:
     locked.screenshot(path=shots / "s2-small-locked.png")
     check(locked.evaluate("document.querySelector('#exam').getBoundingClientRect().bottom <= innerHeight + 4"), "locked page off a small screen")
 
+    # Exam practice stands outside the stations card, and only on the first page
+    pg = new()
+    check(pg.locator("#rule #exam").count() == 0 and pg.locator("#exambox #exam").is_visible(), "Exam practice is not in its own box")
+    pg.click("#play")
+    check(not pg.locator("#exam").is_visible(), "Exam practice box stayed on another page")
+
     # "Practise Station 1" after Exam practice goes to Station 1, even if Station 2 was chosen
     pg = new(save='{"stamps":[1,0,0],"station":1,"open":1}')
     pg.evaluate("startExam(0); finishExam(false)")

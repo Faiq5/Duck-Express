@@ -30,7 +30,8 @@ A grammar game for Class 11 and 12 students. Station 1: play / plays. Station 2:
 - `public/fonts/` - the fonts and their licences (no calls to Google)
 - `tests/` - plays through the game and reports problems (needs Python and Playwright)
 
-The first page has a tab for each station, and offers Teach me (the tutorial), Play, and Exam practice.
+The first page has a card with a tab for each station, Teach me (the tutorial) and Play. Exam practice is a separate
+button below the card, because it is not part of any station.
 Station 2 opens when a student finishes any Station 1 level. A student who already knows Station 1 can
 "Skip test": 5 Station 1 Hard sentences, where 4 right open Station 2 and 5 right also open Exam practice.
 Exam practice also opens when a student gets 5 Hard sentences right in the usual unlock test.

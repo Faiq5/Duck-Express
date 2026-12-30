@@ -493,8 +493,9 @@ function start_page(){
   ${open?`<button type="button" class="way" id="teach"><b>Teach me</b><span>New here? Start with this.</span></button>
   <button type="button" class="way" id="play"><b>Play</b><span>Easy, Medium or Hard</span></button>`
   :`<p class="care">Finish any level of <b>${STATIONS[0].name}</b> to open this station.</p>
-  <button type="button" class="way" id="skiptest"><b>Skip test</b><span>Know ${STATIONS[0].name} already? Get 4 of 5 right.</span></button>`}
-  <button type="button" class="way ${save.open?'open':''}" id="exam"><b>Exam practice</b><span>With a timer, like the board paper</span><em>${save.open?'Open for you':'Locked: answer 5 Hard questions'}</em></button>`;
+  <button type="button" class="way" id="skiptest"><b>Skip test</b><span>Know ${STATIONS[0].name} already? Get 4 of 5 right.</span></button>`}`;
+  // Exam practice is not part of any station, so it sits outside the stations card
+  $('exambox').innerHTML=`<button type="button" class="way ${save.open?'open':''}" id="exam"><b>Exam practice</b><span>With a timer, like the board paper</span><em>${save.open?'Open for you':`Locked: answer 5 Hard questions on ${STATIONS[0].name.replace(/ /g,'&nbsp;')}`}</em></button>`;
   STATIONS.forEach((x,i)=>$('st'+i).onclick=()=>{save.station=i;keep();go(-1)});
   if(open){$('teach').onclick=()=>go(0);$('play').onclick=()=>go(2)}
   else $('skiptest').onclick=()=>startTest(true);
@@ -656,7 +657,7 @@ function render(){
   $(paper?'rule':playing?'machine':'say').after($('controls'));
   $('levels').hidden=!playing;$('train').hidden=!practice;todo('');
   $('stop').setAttribute('aria-label',test?'Back to the first page':paper?'Leave this paper':'Back to choose a level');
-  $('machine').hidden=panel;$('rule').hidden=!panel;
+  $('machine').hidden=panel;$('rule').hidden=!panel;$('exambox').hidden=!first;
   if(!practice)$('screen').className='screen';
   if(first)start_page();
   else if(s.stage===0)x.watch();

@@ -58,6 +58,7 @@ button:focus-visible{outline:4px solid var(--pink);outline-offset:3px}
 .stations+.way,.stations+.care{margin-top:12px}
 .got{display:inline-block}
 #exam{background:#b9d3d3}#exam.open{background:#8fe0b0}
+#exambox .way{margin-top:24px;border-width:4px;border-radius:20px}
 .way:disabled{cursor:default;background:#d9d4c3}.way:disabled:active{translate:0;box-shadow:0 4px 0 var(--ink)}
 .paperlvl{background:#fff}
 /* exam practice: a plain paper, no pictures and no nudging */
