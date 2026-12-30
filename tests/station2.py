@@ -40,7 +40,7 @@ with sync_playwright() as p:
 
     # a new student: Station 2 is locked
     page = new()
-    check("locked" in page.inner_text("#st1").lower(), "Station 2 not marked locked")
+    check(page.locator("#st1 .lock").count() == 1, "Station 2 not marked locked")
     page.click("#st1")
     check(page.locator("#teach, #play").count() == 0 and page.locator("#skiptest").count() == 1, "locked station buttons")
     check("Finish any level of play / plays" in page.inner_text("#rule"), "no way to open explained")
@@ -58,7 +58,7 @@ with sync_playwright() as p:
     check("has / have is open" in page.inner_text("#rule"), "4 of 5 did not open Station 2")
     page.screenshot(path=shots / "s2-skip-pass.png", full_page=True)
     page.click("#done", force=True)
-    check(page.locator("#teach").count() == 1 and "locked" not in page.inner_text("#st1").lower(), "Station 2 still locked")
+    check(page.locator("#teach").count() == 1 and page.locator("#st1 .lock").count() == 0, "Station 2 still locked")
     check("Locked" in page.inner_text("#exam"), "4 of 5 opened Exam practice")
     page.screenshot(path=shots / "s2-start.png")
     page.reload()

@@ -19,6 +19,7 @@ DRAW = """level => { const d = drawSet(level), bank = BANK[KEYS[level]];
   return d.set.map(q => { const n = bank.findIndex(b => b.sentence === q[0] && b.verb === q[1]);
     return [n, sortOf(bank[n]), !!bank[n].many] }) }"""
 DRAW2 = DRAW.replace("BANK[", "BANK2[")
+DRAW3 = DRAW.replace("BANK[", "BANK3[")
 
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get("CHROME"))
@@ -70,6 +71,29 @@ with sync_playwright() as p:
             seen2[level].append(ids)
         first = [n for s in seen2[level][:4] for n in s]
         check(len(set(first)) == len(first), f"station 2 level {level}: repeat inside the first four games")
+
+    # Station 3 (is / am / are)
+    sizes = page.evaluate("KEYS.map(k => BANK3[k].length)")
+    check(sizes == [40, 40, 40], f"station 3 bank sizes {sizes}")
+    check(page.evaluate("[...BANK3.easy, ...BANK3.medium].every(q => PICS[q.picture])"), "station 3: a picture is missing")
+    check(page.evaluate("Object.values(BANK3).flat().every(q => ['is','am','are'].includes(q.verb) && q.many === (q.verb === 'are') && q.sentence.includes('___') && /\\{[^}]+\\}/.test(q.sentence))"), "station 3: a sentence is wrong")
+    check(page.evaluate("Object.values(BANK3).flat().every(q => (q.verb === 'am') === /\\{I\\}/.test(q.sentence))"), "station 3: am goes only with I")
+    page.evaluate("state.station = 2")
+    seen3 = [[], [], []]
+    for level in range(3):
+        for turn in range(300):
+            got = page.evaluate(DRAW3, level)
+            ids = [n for n, _, _ in got]
+            kinds = {k: sum(1 for _, s, _ in got if s == k) for k in {s for _, s, _ in got}}
+            many = "".join("1" if m else "0" for _, _, m in got)
+            check(len(set(ids)) == 8, f"station 3 level {level}: a sentence twice in one set")
+            check(kinds == WANT[level], f"station 3 level {level}: mix {kinds}")
+            check(many.count("1") == 4, f"station 3 level {level}: one/many {many}")
+            check("0000" not in many and "1111" not in many, f"station 3 level {level}: four in a row {many}")
+            check(got[0][1] != "new", f"station 3 level {level}: starts with a new idea")
+            seen3[level].append(ids)
+        first = [n for s in seen3[level][:4] for n in s]
+        check(len(set(first)) == len(first), f"station 3 level {level}: repeat inside the first four games")
     page.evaluate("state.station = 0")
 
     # what has been seen is remembered after closing the page
@@ -99,12 +123,12 @@ with sync_playwright() as p:
       Object.assign(state, {stage: 2, level, i: 0, solved, end: false, missed: [], set: Array(8).fill(short(q)), riders: Array(8).fill(q.riders)});
       render(); scrollTo(0, 0) }"""
     low = []
-    for station in range(2):
+    for station, bank in enumerate(["BANK[", "BANK2[", "BANK3["]):
         page.evaluate("s => { state.station = s }", station)
         for level in range(3):
             for n in range(40):
                 for solved in (False, True):
-                    page.evaluate(show if station == 0 else show.replace("BANK[", "BANK2["), [level, n, solved])
+                    page.evaluate(show.replace("BANK[", bank), [level, n, solved])
                     if not page.evaluate(fits):
                         low.append((station + 1, level, n, solved))
                     check(not page.evaluate("document.documentElement.scrollWidth > innerWidth"), f"sideways scroll {station + 1}/{level}/{n}")
