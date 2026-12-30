@@ -34,7 +34,7 @@ document.querySelectorAll('.gear').forEach(g=>g.innerHTML=`<g fill="#ffb200" ${s
 
 const TOYS={boy:{det:'The',noun:'boy',verb:'play',rest:'cricket.'},girl:{det:'The',noun:'girl',verb:'sing',rest:''},cat:{det:'The',noun:'cat',verb:'jump',rest:''}};
 /* ---------- state and drawing ---------- */
-const S0={stage:0,toy:'boy',n:1,step:0,q:0,level:null,i:0,missed:[],solved:false,end:false};
+const S0={station:0,stage:0,toy:'boy',who:'boy',n:1,step:0,q:0,level:null,i:0,missed:[],solved:false,end:false};
 let state,busy=false;
 const S=document.createElement('span');S.className='s';S.textContent='s';
 
@@ -125,31 +125,145 @@ function showRule(){
   buttons([['Try it yourself',()=>go(2),{main:1,id:'toTurn'}]]);
 }
 
-/* ---------- 3. Your turn: the questions are in questions/station1.js ---------- */
+/* ---------- Station 2, Watch: the whole verb flips between has and have ---------- */
+const ballInHand=`<circle cx="100" cy="92" r="13" fill="#e23b3f" ${st}/>${'<path d="M89 88q11 9 22 0" fill="none" stroke="#fff" stroke-width="2"/>'}`;
+const pill=(t,x=112)=>`<rect x="${x-8-t.length*7}" y="20" width="${16+t.length*14}" height="30" rx="15" fill="#fff" ${st}/><text x="${x}" y="41" text-anchor="middle" font-size="16" font-family="Bungee,Impact,sans-serif" fill="${INK}">${t}</text>`;
+/* who: 'boy' (n of them), 'I' or 'You' */
+function cast2(who,n){
+  const one=(body,label)=>`<div class="who"><svg viewBox="0 0 120 112" aria-hidden="true">${body}${ballInHand}${label?pill(label):''}</svg></div>`;
+  $('cast').innerHTML=who==='boy'?Array.from({length:n},(_,i)=>one(BOY(i))).join(''):who==='I'?one(BOY(1),'I'):one(GIRL(2),'YOU');
+  $('count').textContent=who==='boy'?NUM[n]:'One';
+}
+const verb2=(who,n)=>who==='boy'&&n===1?'has':'have';
+function sentence2(who,n,blank){
+  const boys=who==='boy';
+  $('screen').className='screen';
+  $('screen').innerHTML=(boys?`<span class="w">The</span><span class="w noun" id="n2">boy${n>1?'<span class="s">s</span>':''}</span>`:`<span class="w noun" id="n2">${who}</span>`)
+    +(blank?'<span class="blank" id="bl">&nbsp;</span>':`<span class="w verb" id="v2">${verb2(who,n)}</span>`)+'<span class="w">a ball.</span>';
+}
+async function turnOver(el,html){
+  await move(el,[{transform:'perspective(300px) rotateX(0)'},{transform:'perspective(300px) rotateX(90deg)'}],240,{easing:'ease-in'});
+  el.innerHTML=html;
+  await move(el,[{transform:'perspective(300px) rotateX(-90deg)'},{transform:'perspective(300px) rotateX(0) scale(1.15)',offset:.8},{transform:'none'}],380,{easing:'ease-out'});
+}
+function watch2(){
+  const s=state;cover();cast2(s.who,s.n);sentence2(s.who,s.n);watch2Msg();watch2Buttons();duck('',s.step?'':'flag');
+}
+function watch2Msg(){
+  const s=state;
+  say(['','Two boys: “has” flips to “have”.','One boy: it flips back to “has”.','Only one person, but “I” takes “have”.','“You” takes “have” too.'][s.step]);
+  todo(['Tap “Add a boy”. Watch the verb.','Now tap “Take one out”.','Now tap “I”. Watch the verb.','Now tap “You”.','Now tap “Find the rule”.'][s.step]);
+}
+function watch2Buttons(){
+  const step=state.step;
+  buttons([step===0?['Add a boy',()=>change2('boy',2),{main:1,id:'add'}]
+    :step===1?['Take one out',()=>change2('boy',1),{main:1,id:'take'}]
+    :step===2?['I',()=>change2('I',1),{main:1,id:'who-I'}]
+    :step===3?['You',()=>change2('You',1),{main:1,id:'who-You'}]
+    :['Find the rule',()=>go(1),{main:1,id:'toRule'}]]);
+}
+async function change2(who,n){
+  const s=state,before=verb2(s.who,s.n);busy=true;buttons([]);$('machine').classList.add('run');
+  if(who==='boy'&&n<s.n)await move($('cast').lastElementChild,[{transform:'none'},{transform:'translateY(-180px)'}],380,{easing:'ease-in'});
+  if(state!==s)return;
+  s.who=who;s.n=n;cast2(who,n);
+  if(n>1||who!=='boy')await drop($('cast').lastElementChild);
+  if(state!==s)return;
+  const after=verb2(who,n);sentence2(who,n);
+  if(after!==before){$('v2').textContent=before;await turnOver($('v2'),after)}
+  if(state!==s)return;
+  $('machine').classList.remove('run');s.step++;watch2Msg();watch2Buttons();busy=false;
+}
+
+/* ---------- Station 2, Find the rule ---------- */
+const ASK2=[['boy',1,'ONE boy. Tap the correct verb.'],['boy',2,'TWO boys. Tap the correct verb.'],['I',1,'One person, but it is “I”. Tap.']];
+function askRule2(){
+  const s=state,[who,n,line_]=ASK2[s.q];cover();cast2(who,n);sentence2(who,n,true);
+  say(['','Yes, “The boy has a ball.”','Yes, “The boys have a ball.”'][s.q],s.q?'good':'');todo(line_);
+  buttons(['has','have'].map(w=>[w,()=>placeRule2(w),{cls:'word',id:'v-'+w}]));
+}
+async function placeRule2(w){
+  const s=state,[who,n]=ASK2[s.q],right=verb2(who,n);busy=true;
+  const b=$('bl');b.className='blank full';b.textContent=w;
+  await turnOver(b,w);
+  if(state!==s)return;
+  if(w!==right){
+    b.classList.add('bad');shake();duck(who==='I'?'Oops! “I” is special.':'Oops! One or many?','point');
+    say(who==='I'?'“I” never takes “has”.':n===1?'“Have” is for more than one, but only one boy is here.':'“Has” is for just one, but two boys are here.','bad');
+    todo('Try again: tap the other word.');
+    await new Promise(f=>setTimeout(f,900));if(state!==s)return;
+    b.className='blank';b.innerHTML='&nbsp;';busy=false;return;
+  }
+  buttons([]);duck('Good job!','jump');await run(900);if(state!==s)return;s.q++;busy=false;render();
+}
+function showRule2(){
+  const p=(n,draw)=>`<svg viewBox="0 0 ${n*110+10} 112" aria-hidden="true">${Array.from({length:n},(_,i)=>`<g transform="translate(${i*110} 0)">${draw(i)}</g>`).join('')}</svg>`;
+  $('rule').innerHTML=`<h2>You found the rule</h2>
+  <div class="row">${p(1,i=>BOY(i)+ballInHand)}<div><p class="eg small">The boy <span class="g">has</span> a ball.</p><p><b>One</b> person or thing: use <b>has</b>.</p></div></div>
+  <div class="row">${p(2,i=>BOY(i)+ballInHand)}<div><p class="eg small">The boys <span class="g">have</span> a ball.</p><p><b>More than one:</b> use <b>have</b>.</p></div></div>
+  <div class="row">${p(1,()=>BOY(1)+pill('I',102))}<div><p class="eg small">I <span class="g">have</span> a ball.</p><p><b>I</b> and <b>you</b> always take <b>have</b>.</p></div></div>
+  <details class="more"><summary>Why? And watch out!</summary><p class="care"><b>Why?</b> “Has” is what “have” becomes when just one person or thing has it. It ends in S, like “plays”.</p>
+  <p class="care"><b>Watch out:</b> look for who has it. “The girl with two books <b>has</b> a pen.” The girl has the pen, so “has”.</p></details>`;
+  say('');todo('');
+  buttons([['Try it yourself',()=>go(2),{main:1,id:'toTurn'}]]);
+}
+
+/* ---------- the stations ----------
+   ratio: how many of each kind go into one set of 8, as [one is doing it, more than one].
+   A single number means "this many, either way", and 'rest' fills the set up to 4 and 4. */
+const who_=q=>q[0].match(/\{([^}]+)\}/)[1];
+const special=q=>['I','You'].includes(who_(q))&&`“${who_(q)}” is special. Which word does it take?`;
+const STATIONS=[
+  {name:'play / plays',mark:'S',bank:BANK,watchTitle:'Watch the S',asks:2,
+    watch:()=>{const s=state,r={...TOYS[s.toy],n:s.n};cover();cast(r);sentence(r,s.n>1?'N':'V',false);watchMsg();watchButtons();duck('',s.step?'':'flag')},
+    ask:()=>askRule(),card:()=>showRule(),
+    ratio:[{plain:[3,3],trick:[1,1]},{plain:[1,2],trick:[2,2],new:[1,0]},{plain:[2,3],new:[2,1]}],
+    options:v=>[v,v+'s'],right:q=>q[2]?q[1]:q[1]+'s',
+    fill:(w,v)=>w===v?v:v+'<span class="s">s</span>',
+    filled:q=>q[2]?q[1]:`<span class="nb">${q[1]}<span class="g">s</span></span>`,
+    doer:(w,many)=>many?w.slice(0,-1)+'<span class="s">s</span>':w,
+    hint:()=>'Who is doing it? Count only them.',clue:()=>'How many are doing it?',
+    noS:'so the verb has no S'},
+  {name:'has / have',mark:'has',bank:BANK2,watchTitle:'Watch the verb',asks:3,
+    watch:()=>watch2(),ask:()=>askRule2(),card:()=>showRule2(),
+    ratio:[{plain:[3,3],trick:[1,1]},{new:1,trick:[2,2],plain:'rest'},{plain:[2,3],new:[2,1]}],
+    options:()=>['has','have'],right:q=>q[2]?'have':'has',
+    fill:w=>`<span class="got">${w}</span>`,
+    filled:q=>`<span class="g">${q[2]?'have':'has'}</span>`,
+    doer:w=>w,
+    hint:q=>special(q)||'Who has it? Count only them.',clue:q=>special(q)||'How many have it?'}
+];
+const ST=()=>STATIONS[state.station||0];
+
+/* ---------- 3. Your turn: the questions are in questions/station1.js and station2.js ---------- */
 const KEYS=['easy','medium','hard'];
-/* how many of each kind go into one set of 8, as [one is doing it, more than one] */
-const RATIO=[{plain:[3,3],trick:[1,1]},{plain:[1,2],trick:[2,2],new:[1,0]},{plain:[2,3],new:[2,1]}];
+/* a level of a station as one number: 0 to 2 for Station 1, 3 to 5 for Station 2 */
+const slot=level=>(state.station||0)*3+level;
 const sortOf=q=>q.mystery?'new':q.trick?'trick':'plain';
 const short=q=>[q.sentence,q.verb,q.many?1:0,q.picture||'',q.why,...(q.mystery?[1]:[])];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 /* sentences the student has not met come first; old ones return when a kind runs out */
 function drawSet(level){
-  const list=BANK[KEYS[level]],used=new Set((save.used[level]||[]).filter(n=>n<list.length)),picked=[];
-  for(const[sort,counts]of Object.entries(RATIO[level]))counts.forEach((need,many)=>{
-    const group=[...list.keys()].filter(n=>sortOf(list[n])===sort&&!!list[n].many===!!many);
-    let take=shuffle(group.filter(n=>!used.has(n))).slice(0,need);
-    if(take.length<need){
+  const key=slot(level),list=ST().bank[KEYS[level]],used=new Set((save.used[key]||[]).filter(n=>n<list.length)),picked=[];
+  const take=(sort,many,need)=>{
+    const group=[...list.keys()].filter(n=>sortOf(list[n])===sort&&(many===null||!!list[n].many===!!many));
+    let got=shuffle(group.filter(n=>!used.has(n))).slice(0,need);
+    if(got.length<need){
       group.forEach(n=>used.delete(n));
-      take=take.concat(shuffle(group.filter(n=>!take.includes(n))).slice(0,need-take.length));
+      got=got.concat(shuffle(group.filter(n=>!got.includes(n))).slice(0,need-got.length));
     }
-    take.forEach(n=>used.add(n));picked.push(...take);
-  });
-  save.used[level]=[...used];keep();
+    got.forEach(n=>used.add(n));picked.push(...got);
+  };
+  for(const[sort,counts]of Object.entries(ST().ratio[level])){
+    if(typeof counts==='number')take(sort,null,counts);
+    else if(counts==='rest')[0,1].forEach(many=>take(sort,many,4-picked.filter(n=>!!list[n].many===!!many).length));
+    else counts.forEach((need,many)=>take(sort,many,need));
+  }
+  save.used[key]=[...used];keep();
   let order;  // not a new idea first, and never four of one kind in a row
   do order=shuffle([...picked]);while(list[order[0]].mystery||/0000|1111/.test(order.map(n=>+!!list[n].many).join('')));
   return{set:order.map(n=>short(list[n])),riders:order.map(n=>list[n].riders)};
 }
-const HINT='Who is doing it? Count only them.',CLUE='How many are doing it?';
 const LEVELS=['Easy','Medium','Hard'],HELP=['Picture and hint','Picture only','Words only'];
 
 /* ---------- pictures, one 360 x 150 scene each ---------- */
@@ -343,39 +457,56 @@ function askRule(){
 }
 
 /* ---------- rewards, kept in this browser ---------- */
-let save={stamps:[0,0,0],cars:null,used:[],exam:null};
+let save={stamps:[0,0,0],cars:null,used:[],exam:null,station:0};
 try{Object.assign(save,JSON.parse(localStorage.getItem('verbtrain-s1')||'{}'))}catch(e){}
 if(!Array.isArray(save.cars))save.cars=[0,1,2].filter(i=>save.stamps[i]);
 if(!Array.isArray(save.used))save.used=[];
 if(!save.exam)save.exam={best:[],used:[]};
+if(!STATIONS[save.station])save.station=0;
+/* Station 2 opens after any level of Station 1, or with the skip test */
+const stationOpen=k=>k===0||!!save.skipped||[0,1,2].some(l=>save.stamps[l]);
 const keep=()=>{try{localStorage.setItem('verbtrain-s1',JSON.stringify(save))}catch(e){}};
 const wheels=(x)=>`<circle cx="${x+12}" cy="50" r="7" fill="${INK}"/><circle cx="${x+48}" cy="50" r="7" fill="${INK}"/>`;
+/* a carriage is one finished level: station * 3 + level. Three to a row, the second row carrying on */
 function myTrain(fresh){
-  const slots=[0,1,2].map(k=>{
-    const x=156-k*74,level=save.cars[k];
-    if(level===undefined)return `<rect x="${x}" y="14" width="64" height="32" rx="6" fill="none" stroke="${INK}" stroke-width="2" stroke-dasharray="6 5"/>`;
-    return `<g class="${fresh&&k===save.cars.length-1?'car1':''}" data-level="${level}">${line(`M${x+64} 36h10`,5)}<rect x="${x}" y="14" width="64" height="32" rx="6" fill="${COL[level]}" ${st}/><g text-anchor="middle" font-family="Bungee,Impact,sans-serif" fill="#fff"><text x="${x+32}" y="29" font-size="14">S</text><text x="${x+32}" y="42" font-size="11">${LEVELS[level]}</text></g>${wheels(x)}</g>`;
+  const slots=(stationOpen(1)||save.cars.length>3)?6:3,rows=Math.ceil(slots/3);
+  const cars=Array.from({length:slots},(_,k)=>{
+    const x=(k<3?156:230)-(k%3)*74,y=Math.floor(k/3)*62,c=save.cars[k];
+    if(c===undefined)return `<rect x="${x}" y="${y+14}" width="64" height="32" rx="6" fill="none" stroke="${INK}" stroke-width="2" stroke-dasharray="6 5"/>`;
+    const level=c%3,station=Math.floor(c/3);
+    return `<g class="${fresh&&k===save.cars.length-1?'car1':''}" data-level="${level}" data-station="${station}"><g transform="translate(0 ${y})">${line(`M${x+64} 36h10`,5)}<rect x="${x}" y="14" width="64" height="32" rx="6" fill="${COL[level]}" ${st}/><g text-anchor="middle" font-family="Bungee,Impact,sans-serif" fill="#fff"><text x="${x+32}" y="29" font-size="13">${STATIONS[station].mark}</text><text x="${x+32}" y="42" font-size="11">${LEVELS[level]}</text></g>${wheels(x)}</g></g>`;
   }).join('');
-  const todoLevel=[0,1,2].find(i=>!save.cars.includes(i));
-  const note=todoLevel===undefined?'Your train has all three carriages!':`Finish ${LEVELS[todoLevel]} to add a ${COLNAME[todoLevel]} carriage.`;
-  const names=save.cars.map(i=>LEVELS[i]).join(', ');
-  return `<p class="label">My train</p><svg class="mytrain" viewBox="0 0 298 60" role="img" aria-label="${names?'An engine with these carriages: '+names:'An engine with no carriages yet'}"><g transform="translate(102 0)"><g ${st}><rect x="134" y="6" width="14" height="14" fill="#ff4d8d"/><path d="M128 18H178Q192 18 192 34V46H128Z" fill="#ffb200"/></g>${wheels(130)}</g>${slots}</svg><p class="care">${fresh?`<b>A new ${COLNAME[save.cars.at(-1)]} carriage!</b> `:''}${note}</p>`;
+  const missing=[0,1,2].find(l=>!save.cars.includes(slot(l)));
+  const other=STATIONS.findIndex((x,k)=>stationOpen(k)&&[0,1,2].some(l=>!save.cars.includes(k*3+l)));
+  const note=missing!==undefined?`Finish ${LEVELS[missing]} to add a ${COLNAME[missing]} carriage.`
+    :other<0?'Your train has all its carriages!':`You have all three carriages for ${ST().name}! Now try ${STATIONS[other].name}.`;
+  const names=save.cars.map(c=>`${STATIONS[Math.floor(c/3)].name} ${LEVELS[c%3]}`).join(', ');
+  return `<p class="label">My train</p><svg class="mytrain" viewBox="0 0 298 ${rows*62-2}" role="img" aria-label="${names?'An engine with these carriages: '+names:'An engine with no carriages yet'}"><g transform="translate(102 0)"><g ${st}><rect x="134" y="6" width="14" height="14" fill="#ff4d8d"/><path d="M128 18H178Q192 18 192 34V46H128Z" fill="#ffb200"/></g>${wheels(130)}</g>${cars}</svg><p class="care">${fresh?`<b>A new ${COLNAME[save.cars.at(-1)%3]} carriage!</b> `:''}${note}</p>`;
 }
-const ticket=(fresh)=>`<p class="label">My ticket</p><div class="stamps">${LEVELS.map((n,i)=>`<span class="stamp ${save.stamps[i]?'on':''} ${fresh===i?'thump':''}">${save.stamps[i]?'✓ ':''}${n}</span>`).join('')}</div>`;
+const ticket=(fresh)=>`<p class="label">My ticket: ${ST().name}</p><div class="stamps">${LEVELS.map((n,i)=>`<span class="stamp ${save.stamps[slot(i)]?'on':''} ${fresh===i?'thump':''}">${save.stamps[slot(i)]?'✓ ':''}${n}</span>`).join('')}</div>`;
 
 /* ---------- the first page ---------- */
 function start_page(){
+  const k=save.station,open=stationOpen(k);
   $('rule').innerHTML=`<h2>Where to?</h2>
-  <button type="button" class="way" id="teach"><b>Teach me</b><span>New here? Start with this.</span></button>
-  <button type="button" class="way" id="play"><b>Play</b><span>Easy, Medium or Hard</span></button>
+  <div class="stations" role="group" aria-label="Stations">${STATIONS.map((x,i)=>`<button type="button" class="station" id="st${i}" aria-pressed="${i===k}"><small>Station ${i+1}${stationOpen(i)?'':' · locked'}</small><b>${x.name}</b></button>`).join('')}</div>
+  ${open?`<button type="button" class="way" id="teach"><b>Teach me</b><span>New here? Start with this.</span></button>
+  <button type="button" class="way" id="play"><b>Play</b><span>Easy, Medium or Hard</span></button>`
+  :`<p class="care">Finish any level of <b>${STATIONS[0].name}</b> to open this station.</p>
+  <button type="button" class="way" id="skiptest"><b>Skip test</b><span>Know ${STATIONS[0].name} already? Get 4 of 5 right.</span></button>`}
   <button type="button" class="way ${save.open?'open':''}" id="exam"><b>Exam practice</b><span>With a timer, like the board paper</span><em>${save.open?'Open for you':'Locked: answer 5 Hard questions'}</em></button>`;
-  $('teach').onclick=()=>go(0);$('play').onclick=()=>go(2);$('exam').onclick=()=>save.open?go(4):startTest();
+  STATIONS.forEach((x,i)=>$('st'+i).onclick=()=>{save.station=i;keep();go(-1)});
+  if(open){$('teach').onclick=()=>go(0);$('play').onclick=()=>go(2)}
+  else $('skiptest').onclick=()=>startTest(true);
+  $('exam').onclick=()=>save.open?go(4):startTest();
   say('');todo('');duck('All aboard!','flag');buttons([]);
 }
+/* go to a station's lesson or levels from a button on another screen */
+function visit(station,stage){save.station=station;keep();go(stage)}
 
 /* ---------- the practice sets ---------- */
 function chooser(){
-  $('rule').innerHTML=`<h2>Choose your train</h2><p class="label">Tap Easy, Medium or Hard.</p><div class="lvls">${LEVELS.map((n,i)=>`<button type="button" class="lvl" id="lvl${i}"><b>${n}</b><span>${HELP[i]}</span></button>`).join('')}</div>${ticket()}${myTrain()}`;
+  $('rule').innerHTML=`<h2>Choose your train</h2><p class="label">${ST().name}: tap Easy, Medium or Hard.</p><div class="lvls">${LEVELS.map((n,i)=>`<button type="button" class="lvl" id="lvl${i}"><b>${n}</b><span>${HELP[i]}</span></button>`).join('')}</div>${ticket()}${myTrain()}`;
   LEVELS.forEach((n,i)=>$('lvl'+i).onclick=()=>startLevel(i));
   say('Each train has 8 sentences. Play again to get new ones.');todo('');duck('All aboard!','flag');buttons([]);
 }
@@ -383,11 +514,11 @@ function startLevel(i){
   if(busy)return;Object.assign(state,{level:i,i:0,missed:[],solved:false,end:false,...drawSet(i)});render();scrollTo({top:0});
 }
 function drawLine(q,reveal){
-  const[text,v,many,,,mystery]=q,S_='<span class="s">s</span>';
+  const[text,v,many,,,mystery]=q,x=ST();
   const html=text.split(/(\{[^}]+\}|___)/).map(p=>{
-    if(p==='___')return reveal?`<span class="blank full" id="bl">${v}${many?'':S_}</span>`:'<span class="blank" id="bl">&nbsp;</span>';
+    if(p==='___')return reveal?`<span class="blank full" id="bl">${x.fill(x.right(q),v)}</span>`:'<span class="blank" id="bl">&nbsp;</span>';
     if(p[0]!=='{')return p;
-    const w=p.slice(1,-1);return reveal?`<span class="doer">${many?w.slice(0,-1)+S_:w}</span>`:w;
+    const w=p.slice(1,-1);return reveal?`<span class="doer">${x.doer(w,many)}</span>`:w;
   }).join('');
   $('screen').className='screen long'+(mystery?' mystery':'');
   $('screen').innerHTML=(mystery?'<span class="tag">Mystery carriage</span>':'')+`<p class="line">${html}</p>`;
@@ -401,21 +532,21 @@ function question(){
   $('count').hidden=true;drawLine(q,s.solved);drawTrain($('train'),s.level,s.i+(s.solved?1:0));
   if(s.solved){$('cast').querySelectorAll('.rider').forEach(e=>e.style.visibility='hidden');say(`Correct! ${why}`,'good');duck();nextButton();return}
   todo(mystery?'New idea! Guess the correct verb.':'Choose the correct verb.');
-  buttons([v,v+'s'].map(w=>[w,b=>answer(w,b),{cls:'word',id:'v-'+w}]));
+  buttons(ST().options(v).map(w=>[w,b=>answer(w,b),{cls:'word',id:'v-'+w}]));
   if(mystery){
     say('This is a new idea. Make a guess!');duck('Look! A mystery carriage!','lantern');
     move($('screen'),[{transform:'translateX(115%)'},{transform:'none'}],800,{easing:'cubic-bezier(.2,.8,.3,1)'});
     return;
   }
   duck(s.level===0?'Hint!':s.i?'':'All aboard!',s.i?'':'flag');
-  if(s.level===0)flyHint(HINT);
+  if(s.level===0)flyHint(ST().hint(q));
   else{say('');idle=setTimeout(()=>duck('Hurry up! The train is leaving!','watch'),20000)}
 }
 async function answer(w,button){
   const s=state;if(busy||s.solved)return;busy=true;stopExtras();
-  const q=s.set[s.i],[,v,many,,why,mystery]=q,right=many?v:v+'s';
-  buttons([]);const blank=$('bl');blank.className='blank full';blank.innerHTML=w===v?v:v+'<span class="s">s</span>';
-  if(w!==v)await flyS(button,blank.querySelector('.s'));
+  const q=s.set[s.i],[,v,,,why,mystery]=q,x=ST(),right=x.right(q);
+  const from=button.getBoundingClientRect();buttons([]);const blank=$('bl');blank.className='blank full';blank.innerHTML=x.fill(w,v);
+  if(blank.firstElementChild)await flyS(from,blank.firstElementChild);
   if(state!==s)return;
   if(mystery||w===right){
     if(w!==right){duck('','lantern');await new Promise(f=>setTimeout(f,900));if(state!==s)return}
@@ -430,38 +561,39 @@ async function answer(w,button){
     if(!s.missed.includes(s.i))s.missed.push(s.i);
     blank.classList.add('bad');shake();todo('Try again: choose the correct verb.');duck(s.level===2?'Oops!':'Hint!','point');
     if(s.level===0)say(why,'bad');
-    else if(s.level===1)flyHint(CLUE,'bad');
+    else if(s.level===1)flyHint(x.clue(q),'bad');
     else say('','bad');
     await new Promise(f=>setTimeout(f,1000));
     if(state!==s)return;
     blank.className='blank';blank.innerHTML='&nbsp;';
-    buttons([v,v+'s'].map(x=>[x,b=>answer(x,b),{cls:'word',id:'v-'+x}]));
+    buttons(x.options(v).map(o=>[o,b=>answer(o,b),{cls:'word',id:'v-'+o}]));
   }
   busy=false;
 }
 function next(){
   const s=state;
-  if(s.i===7){s.end=true;s.newStamp=save.stamps[s.level]?-1:s.level;s.added=!save.cars.includes(s.level);if(s.added)save.cars.push(s.level);save.stamps[s.level]=1;keep()}
+  if(s.i===7){const k=slot(s.level),before=stationOpen(1);s.end=true;s.newStamp=save.stamps[k]?-1:s.level;s.added=!save.cars.includes(k);if(s.added)save.cars.push(k);save.stamps[k]=1;s.opened=!before&&stationOpen(1);keep()}
   else{s.i++;s.solved=false}
   render();
 }
 function results(){
   const s=state,set=s.set,ok=8-s.missed.length;
-  const items=set.map(([text,v,many,,,mystery],i)=>`<li>${text.replace(/[{}]/g,'').replace('___',many?v:`<span class="nb">${v}<span class="g">s</span></span>`)}${s.missed.includes(i)?' <small>tried again</small>':mystery?' <small>new idea</small>':''}</li>`).join('');
+  const items=set.map((q,i)=>`<li>${q[0].replace(/[{}]/g,'').replace('___',ST().filled(q))}${s.missed.includes(i)?' <small>tried again</small>':q[5]?' <small>new idea</small>':''}</li>`).join('');
   $('rule').innerHTML=`<h2>${ok} of 8 right first time</h2><p class="label">Your passengers</p><div class="train" id="full" role="img"></div>${ticket(s.newStamp)}<div class="${s.added?'arrive':''}">${myTrain(s.added)}</div><ul class="done">${items}</ul>`;
   const go_=ok>=7&&s.level<2?[s.level+1,'Try a harder train?']:ok<=4&&s.level>0?[s.level-1,'Try an easier train first?']:null;
-  say(go_?go_[1]:ok===8?'Every sentence right first time. Well done!':'Well done! Play again, or choose another level.','good');
+  say(s.opened?`A new station is open: ${STATIONS[1].name}!`:go_?go_[1]:ok===8?'Every sentence right first time. Well done!':'Well done! Play again, or choose another level.','good');
   duck('We are here! Well done!','cap');todo('Tap a button to play again.');
   drawTrain($('full'),s.level,8);
-  buttons([...(go_?[[`Play ${LEVELS[go_[0]]}`,()=>startLevel(go_[0]),{main:1,id:'suggest'}]]:[]),['Play again',()=>startLevel(s.level),{main:!go_,id:'again'}],['Choose a level',()=>go(2),{id:'choose'}]]);
+  buttons([...(s.opened?[[`Try ${STATIONS[1].name}`,()=>visit(1,0),{main:1,id:'newstation'}]]:[]),...(go_?[[`Play ${LEVELS[go_[0]]}`,()=>startLevel(go_[0]),{main:!s.opened,id:'suggest'}]]:[]),['Play again',()=>startLevel(s.level),{main:!go_&&!s.opened,id:'again'}],['Choose a level',()=>go(2),{id:'choose'}]]);
 }
 async function flyS(from,to){
   if(calm)return;
-  const a=from.getBoundingClientRect(),b=to.getBoundingClientRect(),g=to.cloneNode(true);
-  g.classList.add('ghost');g.style.cssText=`left:${a.right-b.width}px;top:${a.top}px;width:${b.width}px;height:${b.height}px;font-size:${getComputedStyle(to).fontSize}`;
+  const a=from,b=to.getBoundingClientRect(),g=to.cloneNode(true);
+  const word=to.classList.contains('got'),left=word?a.left+(a.width-b.width)/2:a.right-b.width,turn=word?'rotateX':'rotate',cs=getComputedStyle(to);
+  g.classList.add('ghost');g.style.cssText=`left:${left}px;top:${a.top}px;width:${b.width}px;height:${b.height}px;font-size:${cs.fontSize};font-family:${cs.fontFamily};line-height:${cs.lineHeight}`;
   document.body.append(g);to.style.visibility='hidden';
-  const x=b.left-(a.right-b.width),y=b.top-a.top;
-  await move(g,[{transform:'none'},{transform:`translate(${x/2}px,${y/2-62}px) scale(1.7) rotate(180deg)`},{transform:`translate(${x}px,${y}px) rotate(360deg)`}],700,{easing:'ease-in-out',fill:'forwards'});
+  const x=b.left-left,y=b.top-a.top;
+  await move(g,[{transform:'none'},{transform:`translate(${x/2}px,${y/2-62}px) scale(1.7) ${turn}(180deg)`},{transform:`translate(${x}px,${y}px) ${turn}(360deg)`}],700,{easing:'ease-in-out',fill:'forwards'});
   g.remove();to.style.visibility='';
 }
 const shake=()=>move($('machine'),[{transform:'none'},{transform:'translateX(-10px) rotate(-1deg)'},{transform:'translateX(10px) rotate(1deg)'},{transform:'translateX(-6px)'},{transform:'none'}],450);
@@ -474,18 +606,19 @@ function confetti(){
 
 /* ---------- the unlock test: 5 Hard sentences, no help, all 5 to open Exam practice ---------- */
 const TEST=BANK.hard.filter(q=>!q.mystery).map(short);   // mystery sentences are new ideas, so they are not tested
-const rightWord=q=>q[2]?q[1]:q[1]+'s';
-function startTest(){
+const rightWord=STATIONS[0].right;
+/* skip: the test that opens Station 2 early. 4 of 5 is enough there; Exam practice needs all 5 */
+function startTest(skip){
   const some=(many,n)=>shuffle(TEST.filter(q=>q[2]===many)).slice(0,n),one=Math.random()<.5?2:3;
   const list=shuffle([...some(0,one),...some(1,5-one)]);
-  state={...S0,missed:[],stage:3,list,picks:[]};render();scrollTo({top:0});
+  state={...S0,missed:[],stage:3,list,picks:[],skip:skip===true};render();scrollTo({top:0});
 }
 function testQuestion(){
   const s=state,q=s.list[s.i],v=q[1],picked=s.picks[s.i];
-  $('chip').textContent=`Unlock test · ${s.i+1} of 5`;$('chip').dataset.level=2;
+  $('chip').textContent=`${s.skip?'Skip test':'Unlock test'} · ${s.i+1} of 5`;$('chip').dataset.level=2;
   $('cast').innerHTML='';cover('Words only. Read carefully.');$('count').hidden=true;drawLine(q,false);
   if(picked){const b=$('bl');b.className='blank full';b.innerHTML=picked===v?v:v+'<span class="s">s</span>'}
-  say('');todo(picked?(s.i===4?'Tap “See my result”.':'Tap “Next sentence”.'):'Choose the correct verb.');duck(s.i?'':'Get all five right!');
+  say('');todo(picked?(s.i===4?'Tap “See my result”.':'Tap “Next sentence”.'):'Choose the correct verb.');duck(s.i?'':s.skip?'Get four right!':'Get all five right!');
   buttons([...[v,v+'s'].map(w=>[w,()=>{s.picks[s.i]=w;render()},{cls:'word',id:'v-'+w}]),
     ...(picked?[[s.i===4?'See my result':'Next sentence',testNext,{cls:'main wide',id:'next'}]]:[])]);
   if(picked)$('v-'+picked).setAttribute('aria-pressed','true');
@@ -493,28 +626,32 @@ function testQuestion(){
 function testNext(){
   const s=state;
   if(s.i<4)s.i++;
-  else{s.end=true;if(s.list.every((q,i)=>s.picks[i]===rightWord(q))){save.open=1;keep()}}
+  else{const ok=s.list.filter((q,i)=>s.picks[i]===rightWord(q)).length;s.end=true;if(ok===5)save.open=1;if(s.skip&&ok>=4)save.skipped=1;keep()}
   render();scrollTo({top:0});
 }
 function testResults(){
-  const s=state,ok=s.list.filter((q,i)=>s.picks[i]===rightWord(q)).length,won=ok===5;
+  const s=state,ok=s.list.filter((q,i)=>s.picks[i]===rightWord(q)).length,won=ok>=(s.skip?4:5);
   const items=s.list.map((q,i)=>{const[text,v,many,,why]=q,right=s.picks[i]===rightWord(q);
     return `<li class="${right?'yes':'no'}"><p>${right?'✓':'✗'} ${text.replace(/[{}]/g,'').replace('___',many?`<b>${v}</b>`:`<b>${v}s</b>`)}</p><p class="why">${right?'':`You chose “${s.picks[i]}”. `}${why}</p></li>`}).join('');
-  $('rule').innerHTML=`<h2>${ok} of 5 right</h2><p class="label">${won?'Exam practice is open for you.':'You need all 5 to open Exam practice.'}</p><ul class="answers">${items}</ul>`;
+  const label=s.skip?(won?`${STATIONS[1].name} is open for you.${ok===5?' Exam practice is open too.':''}`:`You need 4 to open ${STATIONS[1].name} early.`)
+    :won?'Exam practice is open for you.':'You need all 5 to open Exam practice.';
+  $('rule').innerHTML=`<h2>${ok} of 5 right</h2><p class="label">${label}</p><ul class="answers">${items}</ul>`;
   say(won?'Well done!':'Read why, then try again.',won?'good':'');todo('');duck(won?'You did it!':'',won?'cap':'');
-  buttons(won?[['Start Exam practice',()=>go(4),{main:1,id:'toExam'}],['Go to the first page',()=>go(-1),{id:'done'}]]:[['Try again',startTest,{main:1,id:'retry'}],['Play first',()=>go(2),{id:'toPlay'}]]);
+  const home=['Go to the first page',()=>go(-1),{id:'done'}];
+  buttons(s.skip?(won?[[`Teach me ${STATIONS[1].name}`,()=>visit(1,0),{main:1,id:'newstation'}],home]:[[`Teach me ${STATIONS[0].name}`,()=>visit(0,0),{main:1,id:'toTeach'}],['Try again',()=>startTest(true),{id:'retry'}],home])
+    :won?[['Start Exam practice',()=>go(4),{main:1,id:'toExam'}],home]:[['Try again',startTest,{main:1,id:'retry'}],['Play first',()=>visit(0,2),{id:'toPlay'}]]);
 }
 
 /* ---------- which screen is showing ---------- */
 function render(){
   stopExtras();
-  const s=state,practice=s.stage===2&&s.level!==null&&!s.end,test=s.stage===3&&!s.end,paper=s.stage===4&&s.level!==null&&!s.end,playing=practice||test||paper;
+  const s=state,x=ST(),practice=s.stage===2&&s.level!==null&&!s.end,test=s.stage===3&&!s.end,paper=s.stage===4&&s.level!==null&&!s.end,playing=practice||test||paper;
   const first=s.stage<0,tutorial=s.stage===0||s.stage===1;
-  const panel=first||(s.stage===1&&s.q===2)||(s.stage===2&&!practice)||(s.stage===3&&s.end)||s.stage===4;
+  const panel=first||(s.stage===1&&s.q===x.asks)||(s.stage===2&&!practice)||(s.stage===3&&s.end)||s.stage===4;
   $('home').hidden=!first;$('back').hidden=first;$('skiptut').hidden=$('dots').hidden=!tutorial;
   [...$('dots').children].forEach((d,i)=>d.className=i===s.stage?'on':'');$('dots').setAttribute('aria-label',`Step ${s.stage+1} of 3`);
-  $('title').textContent=!tutorial?'Duck Express':s.stage?'Find the rule':'Watch the S';$('subject').hidden=tutorial;
-  document.querySelector('header').hidden=s.stage===1&&s.q===2;
+  $('title').textContent=!tutorial?'Duck Express':s.stage?'Find the rule':x.watchTitle;$('subject').textContent=tutorial?'':'Subject-Verb Agreement';$('subject').hidden=tutorial;
+  document.querySelector('header').hidden=s.stage===1&&s.q===x.asks;
   document.body.classList.toggle('practice',playing);document.body.classList.toggle('paper',paper);
   $(paper?'rule':playing?'machine':'say').after($('controls'));
   $('levels').hidden=!playing;$('train').hidden=!practice;todo('');
@@ -522,8 +659,8 @@ function render(){
   $('machine').hidden=panel;$('rule').hidden=!panel;
   if(!practice)$('screen').className='screen';
   if(first)start_page();
-  else if(s.stage===0){const r={...TOYS[s.toy],n:s.n};cover();cast(r);sentence(r,s.n>1?'N':'V',false);watchMsg();watchButtons();duck('',s.step?'':'flag')}
-  else if(s.stage===1){if(s.q===2){showRule();duck('Good job!','jump')}else{askRule();duck()}}
+  else if(s.stage===0)x.watch();
+  else if(s.stage===1){if(s.q===x.asks){x.card();duck('Good job!','jump')}else{x.ask();duck()}}
   else if(s.stage===3)s.end?testResults():testQuestion();
   else if(s.stage===4)s.level===null?examChooser():s.end?examResults():examQuestion();
   else if(s.level===null)chooser();
@@ -533,13 +670,13 @@ function render(){
 }
 function go(stage){
   if(busy)return;
-  state={...S0,missed:[],stage};render();scrollTo({top:0,behavior:calm?'auto':'smooth'});
+  state={...S0,station:stationOpen(save.station)?save.station:0,missed:[],stage};render();scrollTo({top:0,behavior:calm?'auto':'smooth'});
 }
 /* leave at any moment, even while something is still moving */
 function leave(stage){
   busy=false;document.querySelectorAll('.ghost').forEach(e=>e.remove());S.style.visibility='';$('machine').classList.remove('run');go(stage);
 }
-function place(k){if(!busy&&state.stage===1)placeRule(k)}
+function place(k){if(!busy&&state.stage===1&&!state.station)placeRule(k)}
 $('stop').onclick=()=>state.stage===4?leavePaper():leave(state.stage===3?-1:2);
 $('back').onclick=()=>leave(state.stage===2&&state.level!==null?2:state.stage===4&&state.level!==null?4:state.stage===1?0:-1);
 $('skiptut').onclick=()=>leave(2);

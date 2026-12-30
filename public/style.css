@@ -49,6 +49,14 @@ button:focus-visible{outline:4px solid var(--pink);outline-offset:3px}
 .way:active{translate:0 3px;box-shadow:0 1px 0 var(--ink)}
 .way b{display:block;font-size:1.35rem}.way span{display:block;font-size:.95rem;line-height:1.35}
 #teach{background:var(--gold)}#play{background:var(--pink)}
+#skiptest{background:var(--gold)}
+.stations{display:flex;gap:10px;margin-top:10px}
+.station{flex:1;padding:5px 6px;border:3px solid var(--ink);border-radius:14px;background:#fff;line-height:1.2}
+.station small{display:block;font-size:.75rem;font-weight:700}
+.station b{display:block;font-size:1.1rem}
+.station[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.stations+.way,.stations+.care{margin-top:12px}
+.got{display:inline-block}
 #exam{background:#b9d3d3}#exam.open{background:#8fe0b0}
 .way:disabled{cursor:default;background:#d9d4c3}.way:disabled:active{translate:0;box-shadow:0 4px 0 var(--ink)}
 .paperlvl{background:#fff}
@@ -217,6 +225,7 @@ h1{font-family:var(--display);font-weight:400;font-size:clamp(1.5rem,7vw,2.3rem)
 .row .eg{font-family:var(--hand);font-size:1.75rem;line-height:1.2}
 .row p+p{line-height:1.4;margin-top:2px}
 .g{background:var(--gold);border-radius:5px;padding:0 4px;display:inline-block}
+.row .eg.small{font-size:1.5rem}
 .rule .care{line-height:1.45;padding-top:12px}
 .more summary{margin-top:12px;min-height:44px;display:flex;align-items:center;justify-content:center;border:3px solid var(--ink);border-radius:14px;background:#fff;font-weight:700;cursor:pointer;list-style:none}
 .more summary::-webkit-details-marker{display:none}
