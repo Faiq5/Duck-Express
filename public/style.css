@@ -136,6 +136,13 @@ body:not(.practice) .controls{margin-top:8px}}
 @keyframes flag{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
 .tap{animation:tap .5s ease-in-out infinite alternate}
 @keyframes tap{to{transform:translate(2px,-4px)}}
+.sway{transform-box:fill-box;transform-origin:50% 100%;animation:sway .8s ease-in-out infinite alternate}
+.hi{transform-box:fill-box;transform-origin:100% 100%;animation:sway .35s ease-in-out infinite alternate}
+@keyframes sway{from{transform:rotate(-10deg)}to{transform:rotate(10deg)}}
+.clapl{animation:clapl .3s ease-in infinite alternate}@keyframes clapl{to{transform:translateX(8px)}}
+.clapr{animation:clapr .3s ease-in infinite alternate}@keyframes clapr{to{transform:translateX(-8px)}}
+.climb{animation:climb 1.8s ease-in-out infinite alternate}@keyframes climb{to{transform:translateY(-28px)}}
+.rain{animation:rain .7s linear infinite}@keyframes rain{to{transform:translate(-5px,18px)}}
 .puff{animation:puff 1.4s ease-out infinite}
 .puff.late{animation-delay:.6s}
 @keyframes puff{from{opacity:1}to{opacity:0;transform:translate(-8px,-18px)}}

@@ -15,7 +15,7 @@ with sync_playwright() as p:
         pg.goto((root/"index.html").as_uri()); pg.click("#skip",force=True); pg.click("#play")
         return pg
     def right(pg,level,i,wrong=False):
-        q=pg.evaluate(f"SETS[{level}][{i}]"); good=q[1] if q[2] else q[1]+'s'; bad=q[1]+'s' if q[2] else q[1]
+        q=pg.evaluate(f"state.set[{i}]"); good=q[1] if q[2] else q[1]+'s'; bad=q[1]+'s' if q[2] else q[1]
         pg.click(f"#v-{bad if wrong else good}",force=True)
     def back_and_verify(pg,what):
         pg.click("#stop",force=True); pg.wait_for_timeout(6000)
@@ -36,7 +36,7 @@ with sync_playwright() as p:
         back_and_verify(pg,what)
     # mystery sentence, wrong guess, leave straight away
     pg.click("#lvl1"); pg.wait_for_timeout(500)
-    m=pg.evaluate("SETS[1].findIndex(q=>q.length>5)")
+    m=pg.evaluate("state.set.findIndex(q=>q.length>5)")
     for i in range(m):
         right(pg,1,i); pg.wait_for_selector("#next",timeout=15000); pg.click("#next",force=True); pg.wait_for_timeout(200)
     right(pg,1,m,True); pg.wait_for_timeout(300); back_and_verify(pg,"mystery wrong guess")

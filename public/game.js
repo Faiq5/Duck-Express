@@ -17,14 +17,15 @@ function person(style,skin,shirt,extra){
 }
 const SMILE=`<path d="M51 57q9 9 18 0" fill="none" ${st}/>`;
 const NOTES=`<g class="notes" fill="${INK}"><circle cx="97" cy="30" r="5"/><path d="M101 30V10l10 5" fill="none" ${st}/><circle cx="12" cy="42" r="4"/><path d="M15 42V25" ${st}/></g>`;
+const FUR=['#f59a3d','#9aa3b5','#f3e3c8','#4a4560'];
 const DRAW={
   boy:i=>person(['short','side','short'][i],['#d89a6c','#e8b48a','#c98a5c'][i],['#2563eb','#23a065','#7c4fd0'][i],SMILE+`<g class="bat"><path d="M92 94V80" ${st} stroke-width="6"/><rect x="85" y="38" width="14" height="44" rx="5" fill="#f0c27a" ${st}/></g>`),
   girl:(i,v)=>person(['tail','scarf','plain'][i],['#e8b48a','#d89a6c','#c98a5c'][i],['#e23b3f','#0f9aa0','#d8478c'][i],v==='read'
     ?SMILE+`<path d="M28 84L60 92L92 84V108L60 114L28 108Z" fill="#fff" ${st}/><path d="M60 92V113" ${st}/>`
     :`<ellipse cx="60" cy="60" rx="6" ry="7" fill="#8f1f35" ${st}/>`+NOTES),
-  cat:i=>`<g class="bob"><path d="M88 96q26-6 16-38" fill="none" stroke="${INK}" stroke-width="13" stroke-linecap="round"/><path d="M88 96q26-6 16-38" fill="none" stroke="${['#f59a3d','#9aa3b5','#f3e3c8'][i]}" stroke-width="7" stroke-linecap="round"/>
-    <g fill="${['#f59a3d','#9aa3b5','#f3e3c8'][i]}" ${st}><ellipse cx="60" cy="88" rx="31" ry="21"/><path d="M36 40L34 12L54 26H66L86 12L84 40Z"/><circle cx="60" cy="48" r="27"/></g>
-    <g class="eyes" fill="${INK}"><circle cx="50" cy="46" r="4"/><circle cx="70" cy="46" r="4"/></g><path d="M56 55h8l-4 5z" fill="#ff4d8d"/><path d="M60 60q-5 7-10 2M60 60q5 7 10 2M30 54l-14-3M30 60l-14 3M90 54l14-3M90 60l14 3" fill="none" stroke="${INK}" stroke-width="2.5" stroke-linecap="round"/></g>`,
+  cat:i=>`<g class="bob"><path d="M88 96q26-6 16-38" fill="none" stroke="${INK}" stroke-width="13" stroke-linecap="round"/><path d="M88 96q26-6 16-38" fill="none" stroke="${FUR[i]}" stroke-width="7" stroke-linecap="round"/>
+    <g fill="${FUR[i]}" ${st}><ellipse cx="60" cy="88" rx="31" ry="21"/><path d="M36 40L34 12L54 26H66L86 12L84 40Z"/><circle cx="60" cy="48" r="27"/></g>
+    <g class="eyes" fill="${i===3?'#ffd23f':INK}"><circle cx="50" cy="46" r="4"/><circle cx="70" cy="46" r="4"/></g><path d="M56 55h8l-4 5z" fill="#ff4d8d"/><path d="M60 60q-5 7-10 2M60 60q5 7 10 2M30 54l-14-3M30 60l-14 3M90 54l14-3M90 60l14 3" fill="none" stroke="${i===3?'#fff5d6':INK}" stroke-width="2.5" stroke-linecap="round"/></g>`,
   bird:()=>`<path d="M50 96v14M66 96v14" ${st}/><g class="bob"><path d="M26 74L4 90L28 90Z" fill="#167a49" ${st}/><ellipse cx="58" cy="68" rx="36" ry="32" fill="#35c27c" ${st}/><path d="M36 66q18 26 36 4q-14-14-36-4z" fill="#167a49" ${st}/><circle cx="76" cy="54" r="4" fill="${INK}"/><path d="M90 52L112 46L93 63Z" fill="#ffb200" ${st}/><path d="M91 64L108 72L88 72Z" fill="#ffb200" ${st}/></g>`+`<g transform="translate(6 -8)">${NOTES}</g>`,
   goat:()=>`<g fill="#fff" ${st}><path d="M28 84v26M46 88v22M72 88v22M88 84v26" stroke-width="7"/><ellipse cx="54" cy="74" rx="38" ry="22"/></g><g class="bob"><path d="M78 30q-4-20-18-20M92 30q2-20 16-22" fill="none" stroke="${INK}" stroke-width="7" stroke-linecap="round"/><path d="M70 32H102L98 62Q86 74 75 62Z" fill="#fff" ${st}/><path d="M70 36L54 42L70 48M102 36L116 42L102 48" fill="#e9c9a8" ${st}/><circle cx="79" cy="45" r="3.5" fill="${INK}"/><circle cx="93" cy="45" r="3.5" fill="${INK}"/><path d="M82 70l4 13 5-13z" fill="#cfcfd8" ${st}/><path d="M88 60l22 6M90 62l18 12" stroke="#23a065" stroke-width="4" stroke-linecap="round"/></g>`
 };
@@ -125,9 +126,29 @@ function showRule(){
 }
 
 /* ---------- 3. Your turn: the questions are in questions/station1.js ---------- */
-const PLAY=['easy','medium','hard'].map(k=>BANK[k].slice(0,8));
-const SETS=PLAY.map(list=>list.map(q=>[q.sentence,q.verb,q.many?1:0,q.picture||'',q.why,...(q.mystery?[1]:[])]));
-const RIDERS=PLAY.map(list=>list.map(q=>q.riders));
+const KEYS=['easy','medium','hard'];
+/* how many of each kind go into one set of 8, as [one is doing it, more than one] */
+const RATIO=[{plain:[3,3],trick:[1,1]},{plain:[1,2],trick:[2,2],new:[1,0]},{plain:[2,3],new:[2,1]}];
+const sortOf=q=>q.mystery?'new':q.trick?'trick':'plain';
+const short=q=>[q.sentence,q.verb,q.many?1:0,q.picture||'',q.why,...(q.mystery?[1]:[])];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+/* sentences the student has not met come first; old ones return when a kind runs out */
+function drawSet(level){
+  const list=BANK[KEYS[level]],used=new Set((save.used[level]||[]).filter(n=>n<list.length)),picked=[];
+  for(const[sort,counts]of Object.entries(RATIO[level]))counts.forEach((need,many)=>{
+    const group=[...list.keys()].filter(n=>sortOf(list[n])===sort&&!!list[n].many===!!many);
+    let take=shuffle(group.filter(n=>!used.has(n))).slice(0,need);
+    if(take.length<need){
+      group.forEach(n=>used.delete(n));
+      take=take.concat(shuffle(group.filter(n=>!take.includes(n))).slice(0,need-take.length));
+    }
+    take.forEach(n=>used.add(n));picked.push(...take);
+  });
+  save.used[level]=[...used];keep();
+  let order;  // not a new idea first, and never four of one kind in a row
+  do order=shuffle([...picked]);while(list[order[0]].mystery||/0000|1111/.test(order.map(n=>+!!list[n].many).join('')));
+  return{set:order.map(n=>short(list[n])),riders:order.map(n=>list[n].riders)};
+}
 const HINT='Who is doing it? Count only them.',CLUE='How many are doing it?';
 const LEVELS=['Easy','Medium','Hard'],HELP=['Picture and hint','Picture only','Words only'];
 
@@ -139,7 +160,7 @@ const GIRL=(i,x=SMILE,shirt)=>person(['tail','scarf','plain'][i],['#e8b48a','#d8
 const BAT=`<g class="bat"><path d="M92 94V80" ${st}/><rect x="85" y="38" width="14" height="44" rx="5" fill="#f0c27a" ${st}/></g>`;
 const walker=(inner,fast='')=>`<g class="leg ${fast}">${line('M50 88V108H40',7)}</g><g class="leg two ${fast}">${line('M70 88V108H80',7)}</g><g transform="translate(12 -3) scale(.8)">${inner}</g>`;
 const quietBird=()=>DRAW.bird().split('<g transform="translate(6 -8)">')[0];
-const sleeper=i=>DRAW.cat(i).replace(/<g class="eyes"[\s\S]*?<\/g>/,line('M44 47q6 5 12 0M64 47q6 5 12 0')).replace('class="bob"','class="breathe"');
+const sleeper=i=>DRAW.cat(i).replace(/<g class="eyes"[\s\S]*?<\/g>/,line('M44 47q6 5 12 0M64 47q6 5 12 0',3,i===3?'#ffd23f':INK)).replace('class="bob"','class="breathe"');
 const zzz=(x,y)=>`<g class="notes rider" font-family="Bungee,Impact,sans-serif" fill="${INK}"><text x="${x}" y="${y}" font-size="20">Z</text><text x="${x+16}" y="${y-18}" font-size="14">z</text></g>`;
 const mat=(x,rx)=>`<ellipse cx="${x}" cy="142" rx="${rx}" ry="9" fill="#e23b3f" ${st}/>`;
 const book=(x,c)=>`<rect x="${x}" y="78" width="23" height="29" rx="2" fill="${c}" ${st}/>${line(`M${x+5} 80v25`)}`;
@@ -236,7 +257,24 @@ const THING={
  planet:`<circle cx="30" cy="30" r="22" fill="#f59a3d" ${st}/><circle cx="22" cy="23" r="5" fill="#e23b3f"/><circle cx="38" cy="38" r="4" fill="#e23b3f"/>`,
  computer:`<rect x="3" y="10" width="26" height="26" rx="3" fill="#7fd4e6" ${st}/><rect x="31" y="10" width="26" height="26" rx="3" fill="#7fd4e6" ${st}/>${line('M16 36v12M44 36v12M8 50h44')}`,
  picture:`<rect x="5" y="9" width="50" height="42" rx="3" fill="#bfeaf5" ${st}/><circle cx="20" cy="22" r="6" fill="#ffb200"/><path d="M8 48L26 30L36 40L44 32L52 48Z" fill="#23a065"/>`,
- number:`<rect x="3" y="12" width="54" height="36" rx="7" fill="#ffb200" ${st}/><text x="30" y="38" text-anchor="middle" font-size="21" font-family="Bungee,Impact,sans-serif" fill="${INK}">123</text>`
+ number:`<rect x="3" y="12" width="54" height="36" rx="7" fill="#ffb200" ${st}/><text x="30" y="38" text-anchor="middle" font-size="21" font-family="Bungee,Impact,sans-serif" fill="${INK}">123</text>`,
+ tree:`<rect x="25" y="34" width="10" height="23" fill="#8a5a2b" ${st}/><circle cx="30" cy="23" r="20" fill="#23a065" ${st}/>`,
+ heart:`<path d="M30 54C2 36 4 10 19 9q8 0 11 9q3-9 11-9c15 1 17 27-11 45z" fill="#e23b3f" ${st}/>`,
+ water:`<path d="M30 4Q50 28 50 39a20 18 0 0 1-40 0Q10 28 30 4Z" fill="#4fb8d6" ${st}/>${line('M20 40q2 8 9 10',3,'#fff')}`,
+ list:`<rect x="10" y="4" width="40" height="52" rx="4" fill="#fff" ${st}/>${line('M25 17h17M25 30h17M25 43h17')}${line('M17 17h1M17 30h1M17 43h1',5,'#e23b3f')}`,
+ wall:`<rect x="4" y="12" width="52" height="38" fill="#e23b3f" ${st}/>${line('M4 25h52M4 38h52M30 12v13M17 25v13M43 25v13M30 38v12',2)}`,
+ moon:`<circle cx="30" cy="30" r="24" fill="#fff5d6" ${st}/><g fill="#c9b27a"><circle cx="22" cy="22" r="6"/><circle cx="39" cy="34" r="8"/><circle cx="24" cy="42" r="4"/></g>`,
+ coin:`<circle cx="30" cy="30" r="24" fill="#ffb200" ${st}/><text x="30" y="38" text-anchor="middle" font-size="20" font-family="Bungee,Impact,sans-serif" fill="${INK}">Rs</text>`,
+ mountain:`<path d="M3 53L30 7L57 53Z" fill="#9aa3b5" ${st}/><path d="M21 22L30 7L39 22l-6-3-3 5-3-5z" fill="#fff" ${st}/>`,
+ tower:`<rect x="21" y="20" width="18" height="36" fill="#f0c27a" ${st}/><path d="M17 20L30 3L43 20Z" fill="#e23b3f" ${st}/>${line('M30 28v5M30 40v5')}`,
+ lung:`<path d="M26 20Q8 18 7 46q2 12 19 3zM34 20q18-2 19 26q-2 12-19 3z" fill="#ff9dbc" ${st}/>${line('M30 4v22M30 24l-6 8M30 24l6 8',4)}`,
+ book:`<rect x="11" y="6" width="38" height="48" rx="4" fill="#2563eb" ${st}/>${line('M19 8v44')}<rect x="25" y="14" width="18" height="10" rx="2" fill="#fff5d6"/>`,
+ key:`<circle cx="18" cy="30" r="13" fill="#ffb200" ${st}/><circle cx="16" cy="30" r="4" fill="#fff5d6" ${st}/>${line('M31 30h24M45 30v10M54 30v8',5)}`,
+ plant:`<path d="M24 40V14q6-10 12 0v26M24 30h-9V18M36 34h10V22" fill="none" stroke="#23a065" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 40h30l-5 16H20Z" fill="#c9702c" ${st}/>`,
+ map:`<path d="M5 12L22 7L38 13L55 8V48L38 53L22 47L5 52Z" fill="#fff5d6" ${st}/>${line('M22 7v40M38 13v40',2)}${line('M12 40q10-22 20-10t16-10',3,'#e23b3f')}`,
+ window:`<rect x="8" y="7" width="44" height="46" rx="3" fill="#bfeaf5" ${st}/>${line('M30 7v46M8 30h44')}`,
+ clock:`<circle cx="30" cy="30" r="24" fill="#fff" ${st}/>${line('M30 15v15h12',4)}`,
+ tv:`<rect x="4" y="9" width="52" height="36" rx="6" fill="#4a4560" ${st}/><rect x="11" y="15" width="38" height="24" rx="2" fill="#bfeaf5"/>${line('M22 45l-6 10M38 45l6 10')}`
 };
 const HEADS={boy:['22 6 76 76',i=>BOY(i)],girl:['22 6 76 76',i=>GIRL(i)],cat:['22 6 76 76',i=>DRAW.cat(i)],goat:['48 4 74 74',()=>DRAW.goat()],bird:['24 30 90 74',()=>quietBird()]};
 function rider(kind){
@@ -251,11 +289,11 @@ function carriage(place,riders,colour){
 }
 function drawTrain(box,level,count){
   box.innerHTML=`<div class="loco" style="--n:${count}">${LOCO}</div>`;
-  for(let i=0;i<count;i++)box.append(carriage(count-1-i,RIDERS[level][i],COL[level]));
+  for(let i=0;i<count;i++)box.append(carriage(count-1-i,state.riders[i],COL[level]));
   box.setAttribute('aria-label',`Train with ${count} carriages`);
 }
 async function board(){
-  const s=state,box=$('train'),riders=RIDERS[s.level][s.i];
+  const s=state,box=$('train'),riders=s.riders[s.i];
   if(box.getBoundingClientRect().top<0){scrollTo({top:0,behavior:calm?'auto':'smooth'});await wait(450);if(state!==s)return}
   todo('Look! They get on the train.');
   box.querySelectorAll('.car').forEach(c=>c.style.setProperty('--p',+c.style.getPropertyValue('--p')+1));
@@ -305,9 +343,10 @@ function askRule(){
 }
 
 /* ---------- rewards, kept in this browser ---------- */
-let save={stamps:[0,0,0],cars:null};
+let save={stamps:[0,0,0],cars:null,used:[]};
 try{Object.assign(save,JSON.parse(localStorage.getItem('verbtrain-s1')||'{}'))}catch(e){}
 if(!Array.isArray(save.cars))save.cars=[0,1,2].filter(i=>save.stamps[i]);
+if(!Array.isArray(save.used))save.used=[];
 const keep=()=>{try{localStorage.setItem('verbtrain-s1',JSON.stringify(save))}catch(e){}};
 const wheels=(x)=>`<circle cx="${x+12}" cy="50" r="7" fill="${INK}"/><circle cx="${x+48}" cy="50" r="7" fill="${INK}"/>`;
 function myTrain(fresh){
@@ -337,10 +376,10 @@ function start_page(){
 function chooser(){
   $('rule').innerHTML=`<h2>Choose your train</h2><p class="label">Tap Easy, Medium or Hard.</p><div class="lvls">${LEVELS.map((n,i)=>`<button type="button" class="lvl" id="lvl${i}"><b>${n}</b><span>${HELP[i]}</span></button>`).join('')}</div>${ticket()}${myTrain()}`;
   LEVELS.forEach((n,i)=>$('lvl'+i).onclick=()=>startLevel(i));
-  say('Each train has 8 sentences. You can change your level at any time.');todo('');duck('All aboard!','flag');buttons([]);
+  say('Each train has 8 sentences. Play again to get new ones.');todo('');duck('All aboard!','flag');buttons([]);
 }
 function startLevel(i){
-  if(busy)return;Object.assign(state,{level:i,i:0,missed:[],solved:false,end:false});render();scrollTo({top:0});
+  if(busy)return;Object.assign(state,{level:i,i:0,missed:[],solved:false,end:false,...drawSet(i)});render();scrollTo({top:0});
 }
 function drawLine(q,reveal){
   const[text,v,many,,,mystery]=q,S_='<span class="s">s</span>';
@@ -354,7 +393,7 @@ function drawLine(q,reveal){
 }
 const nextButton=()=>{todo(state.i===7?'Tap “See my results”.':'Tap “Next sentence”.');buttons([[state.i===7?'See my results':'Next sentence',next,{main:1,id:'next'}]])};
 function question(){
-  const s=state,q=SETS[s.level][s.i],[,v,,pic,why,mystery]=q;
+  const s=state,q=s.set[s.i],[,v,,pic,why,mystery]=q;
   $('chip').textContent=`${LEVELS[s.level]} · ${s.i+1} of 8`;$('chip').dataset.level=s.level;
   if(s.level<2){cover();$('cast').innerHTML=`<svg class="scene" viewBox="0 0 360 150" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${PICS[pic]()}</svg>`}
   else{$('cast').innerHTML='';cover('Words only. Read carefully.')}
@@ -373,7 +412,7 @@ function question(){
 }
 async function answer(w,button){
   const s=state;if(busy||s.solved)return;busy=true;stopExtras();
-  const q=SETS[s.level][s.i],[,v,many,,why,mystery]=q,right=many?v:v+'s';
+  const q=s.set[s.i],[,v,many,,why,mystery]=q,right=many?v:v+'s';
   buttons([]);const blank=$('bl');blank.className='blank full';blank.innerHTML=w===v?v:v+'<span class="s">s</span>';
   if(w!==v)await flyS(button,blank.querySelector('.s'));
   if(state!==s)return;
@@ -406,7 +445,7 @@ function next(){
   render();
 }
 function results(){
-  const s=state,set=SETS[s.level],ok=8-s.missed.length;
+  const s=state,set=s.set,ok=8-s.missed.length;
   const items=set.map(([text,v,many,,,mystery],i)=>`<li>${text.replace(/[{}]/g,'').replace('___',many?v:`<span class="nb">${v}<span class="g">s</span></span>`)}${s.missed.includes(i)?' <small>tried again</small>':mystery?' <small>new idea</small>':''}</li>`).join('');
   $('rule').innerHTML=`<h2>${ok} of 8 right first time</h2><p class="label">Your passengers</p><div class="train" id="full" role="img"></div>${ticket(s.newStamp)}<div class="${s.added?'arrive':''}">${myTrain(s.added)}</div><ul class="done">${items}</ul>`;
   const go_=ok>=7&&s.level<2?[s.level+1,'Try a harder train?']:ok<=4&&s.level>0?[s.level-1,'Try an easier train first?']:null;
@@ -433,10 +472,11 @@ function confetti(){
 }
 
 /* ---------- the unlock test: 5 Hard sentences, no help, all 5 to open Exam practice ---------- */
-const TEST=SETS[2].filter(q=>!q[5]);   // mystery sentences are new ideas, so they are not tested
+const TEST=BANK.hard.filter(q=>!q.mystery).map(short);   // mystery sentences are new ideas, so they are not tested
 const rightWord=q=>q[2]?q[1]:q[1]+'s';
 function startTest(){
-  const list=TEST.map(q=>[Math.random(),q]).sort((a,b)=>a[0]-b[0]).slice(0,5).map(x=>x[1]);
+  const some=(many,n)=>shuffle(TEST.filter(q=>q[2]===many)).slice(0,n),one=Math.random()<.5?2:3;
+  const list=shuffle([...some(0,one),...some(1,5-one)]);
   state={...S0,missed:[],stage:3,list,picks:[]};render();scrollTo({top:0});
 }
 function testQuestion(){
