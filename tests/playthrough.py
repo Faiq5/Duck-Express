@@ -123,7 +123,7 @@ with sync_playwright() as p:
                     check(page.locator(".hintfly").count() == 1, "medium clue not in centre")
                 page.wait_for_timeout(2200)
                 msg = page.inner_text("#box")
-                want = ["so the verb has no S", "How many are doing it?", "Try again"][level]
+                want = ["so the verb has no S" if many else "so the verb takes S", "How many are doing it?", "Try again"][level]
                 check(want in msg, f"{name} wrong message: {msg}")
                 page.screenshot(path=shots / f"{name}-wrong.png")
             page.click(f"#v-{wrong if mystery else right}")

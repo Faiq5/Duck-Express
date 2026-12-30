@@ -1,6 +1,6 @@
 # Duck Express: Subject-Verb Agreement
 
-A grammar game for Class 11 and 12 students. Station 1: play / plays.
+A grammar game for Class 11 and 12 students. Station 1: play / plays. Station 2: has / have.
 
 ## Put it online
 
@@ -18,18 +18,23 @@ A grammar game for Class 11 and 12 students. Station 1: play / plays.
 
 ## Files
 
-- `public/questions/station1.js` - **the Play question bank** (edit this to change questions)
+- `public/questions/station1.js` - **the Station 1 question bank** (play / plays; edit this to change questions)
+- `public/questions/station2.js` - **the Station 2 question bank** (has / have)
 - `public/questions/exam.js` - **the Exam practice question bank**
 - `public/exam.js` - how Exam practice works
 - `public/game.js` - how the game works, and the drawings of the characters
-- `public/scenes.js` - the pictures for the added sentences
+- `public/scenes.js` - the pictures for the added Station 1 sentences
+- `public/scenes2.js` - the pictures for Station 2
 - `public/style.css` - colours and layout
 - `public/index.html` - the page
 - `public/fonts/` - the fonts and their licences (no calls to Google)
 - `tests/` - plays through the game and reports problems (needs Python and Playwright)
 
-The first page offers Teach me (the tutorial), Play, and Exam practice. Exam practice is locked until a student gets 5 Hard sentences right.
-There is no sign-up: this is saved in the student's own browser.
+The first page has a tab for each station, and offers Teach me (the tutorial), Play, and Exam practice.
+Station 2 opens when a student finishes any Station 1 level. A student who already knows Station 1 can
+"Skip test": 5 Station 1 Hard sentences, where 4 right open Station 2 and 5 right also open Exam practice.
+Exam practice also opens when a student gets 5 Hard sentences right in the usual unlock test.
+There is no sign-up: all of this is saved in the student's own browser.
 
 ## Exam practice
 
@@ -41,5 +46,6 @@ Each level has 40 sentences. A game is 8 of them, picked at random, with the one
 seen yet coming first. Every set of 8 keeps the same mix (see `RATIO` in `public/game.js`).
 To add a question, put it at the end of its level. For a second noun that can mislead add `trick: true`,
 and for a new idea add `mystery: true`. Easy and Medium questions also need a `picture:`.
+`many: true` means the sentence takes the form without S in Station 1 ("play"), and "have" in Station 2.
 
 Students' carriages and stamps are saved in their own browser only.
