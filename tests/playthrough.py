@@ -200,7 +200,7 @@ with sync_playwright() as p:
     check("Exam practice is open" in page.inner_text("#rule"), "not opened with all right")
     page.screenshot(path=shots / "test-pass.png", full_page=True)
     page.click("#done", force=True)
-    check("Open for you" in page.inner_text("#exam") and page.locator("#exam").is_disabled(), "first page after passing")
+    check("Open for you" in page.inner_text("#exam") and page.locator("#exam").is_enabled(), "first page after passing")
     page.screenshot(path=shots / "start-open.png")
     page.reload()
     page.click("#skip", force=True)

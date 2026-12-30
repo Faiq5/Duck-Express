@@ -343,10 +343,11 @@ function askRule(){
 }
 
 /* ---------- rewards, kept in this browser ---------- */
-let save={stamps:[0,0,0],cars:null,used:[]};
+let save={stamps:[0,0,0],cars:null,used:[],exam:null};
 try{Object.assign(save,JSON.parse(localStorage.getItem('verbtrain-s1')||'{}'))}catch(e){}
 if(!Array.isArray(save.cars))save.cars=[0,1,2].filter(i=>save.stamps[i]);
 if(!Array.isArray(save.used))save.used=[];
+if(!save.exam)save.exam={best:[],used:[]};
 const keep=()=>{try{localStorage.setItem('verbtrain-s1',JSON.stringify(save))}catch(e){}};
 const wheels=(x)=>`<circle cx="${x+12}" cy="50" r="7" fill="${INK}"/><circle cx="${x+48}" cy="50" r="7" fill="${INK}"/>`;
 function myTrain(fresh){
@@ -367,8 +368,8 @@ function start_page(){
   $('rule').innerHTML=`<h2>Where to?</h2>
   <button type="button" class="way" id="teach"><b>Teach me</b><span>New here? Start with this.</span></button>
   <button type="button" class="way" id="play"><b>Play</b><span>Easy, Medium or Hard</span></button>
-  <button type="button" class="way" id="exam" ${save.open?'disabled':''}><b>Exam practice</b><span>With a timer, like the board paper</span><em>${save.open?'Open for you. Coming soon':'Locked: answer 5 Hard questions'}</em></button>`;
-  $('teach').onclick=()=>go(0);$('play').onclick=()=>go(2);$('exam').onclick=startTest;
+  <button type="button" class="way ${save.open?'open':''}" id="exam"><b>Exam practice</b><span>With a timer, like the board paper</span><em>${save.open?'Open for you':'Locked: answer 5 Hard questions'}</em></button>`;
+  $('teach').onclick=()=>go(0);$('play').onclick=()=>go(2);$('exam').onclick=()=>save.open?go(4):startTest();
   say('');todo('');duck('All aboard!','flag');buttons([]);
 }
 
@@ -501,32 +502,34 @@ function testResults(){
     return `<li class="${right?'yes':'no'}"><p>${right?'✓':'✗'} ${text.replace(/[{}]/g,'').replace('___',many?`<b>${v}</b>`:`<b>${v}s</b>`)}</p><p class="why">${right?'':`You chose “${s.picks[i]}”. `}${why}</p></li>`}).join('');
   $('rule').innerHTML=`<h2>${ok} of 5 right</h2><p class="label">${won?'Exam practice is open for you.':'You need all 5 to open Exam practice.'}</p><ul class="answers">${items}</ul>`;
   say(won?'Well done!':'Read why, then try again.',won?'good':'');todo('');duck(won?'You did it!':'',won?'cap':'');
-  buttons(won?[['Go to the first page',()=>go(-1),{main:1,id:'done'}]]:[['Try again',startTest,{main:1,id:'retry'}],['Play first',()=>go(2),{id:'toPlay'}]]);
+  buttons(won?[['Start Exam practice',()=>go(4),{main:1,id:'toExam'}],['Go to the first page',()=>go(-1),{id:'done'}]]:[['Try again',startTest,{main:1,id:'retry'}],['Play first',()=>go(2),{id:'toPlay'}]]);
 }
 
 /* ---------- which screen is showing ---------- */
 function render(){
   stopExtras();
-  const s=state,practice=s.stage===2&&s.level!==null&&!s.end,test=s.stage===3&&!s.end,playing=practice||test;
+  const s=state,practice=s.stage===2&&s.level!==null&&!s.end,test=s.stage===3&&!s.end,paper=s.stage===4&&s.level!==null&&!s.end,playing=practice||test||paper;
   const first=s.stage<0,tutorial=s.stage===0||s.stage===1;
-  const panel=first||(s.stage===1&&s.q===2)||(s.stage===2&&!practice)||(s.stage===3&&s.end);
+  const panel=first||(s.stage===1&&s.q===2)||(s.stage===2&&!practice)||(s.stage===3&&s.end)||s.stage===4;
   $('home').hidden=!first;$('back').hidden=first;$('skiptut').hidden=$('dots').hidden=!tutorial;
   [...$('dots').children].forEach((d,i)=>d.className=i===s.stage?'on':'');$('dots').setAttribute('aria-label',`Step ${s.stage+1} of 3`);
   $('title').textContent=!tutorial?'Duck Express':s.stage?'Find the rule':'Watch the S';$('subject').hidden=tutorial;
   document.querySelector('header').hidden=s.stage===1&&s.q===2;
-  document.body.classList.toggle('practice',playing);
-  $(playing?'machine':'say').after($('controls'));
+  document.body.classList.toggle('practice',playing);document.body.classList.toggle('paper',paper);
+  $(paper?'rule':playing?'machine':'say').after($('controls'));
   $('levels').hidden=!playing;$('train').hidden=!practice;todo('');
-  $('stop').setAttribute('aria-label',test?'Back to the first page':'Back to choose a level');
+  $('stop').setAttribute('aria-label',test?'Back to the first page':paper?'Leave this paper':'Back to choose a level');
   $('machine').hidden=panel;$('rule').hidden=!panel;
   if(!practice)$('screen').className='screen';
   if(first)start_page();
   else if(s.stage===0){const r={...TOYS[s.toy],n:s.n};cover();cast(r);sentence(r,s.n>1?'N':'V',false);watchMsg();watchButtons();duck('',s.step?'':'flag')}
   else if(s.stage===1){if(s.q===2){showRule();duck('Good job!','jump')}else{askRule();duck()}}
   else if(s.stage===3)s.end?testResults():testQuestion();
+  else if(s.stage===4)s.level===null?examChooser():s.end?examResults():examQuestion();
   else if(s.level===null)chooser();
   else if(s.end)results();
   else question();
+  runClock(paper&&!state.end);
 }
 function go(stage){
   if(busy)return;
@@ -537,8 +540,8 @@ function leave(stage){
   busy=false;document.querySelectorAll('.ghost').forEach(e=>e.remove());S.style.visibility='';$('machine').classList.remove('run');go(stage);
 }
 function place(k){if(!busy&&state.stage===1)placeRule(k)}
-$('stop').onclick=()=>leave(state.stage===3?-1:2);
-$('back').onclick=()=>leave(state.stage===2&&state.level!==null?2:state.stage===1?0:-1);
+$('stop').onclick=()=>state.stage===4?leavePaper():leave(state.stage===3?-1:2);
+$('back').onclick=()=>leave(state.stage===2&&state.level!==null?2:state.stage===4&&state.level!==null?4:state.stage===1?0:-1);
 $('skiptut').onclick=()=>leave(2);
 function start(d){const kept=d&&d.missed&&'level'in d;state=kept?d:{...S0,missed:[],stage:-1};render();if(!kept)intro()}
 window.claude?.hot?.snapshot?.(()=>state);
