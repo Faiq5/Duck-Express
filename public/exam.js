@@ -85,6 +85,6 @@ function examResults(){
   say('');todo('');duck(won?'Well done!':'',won?'cap':'');
   buttons([...(won&&higher?[[`Try Level ${s.level+2}`,()=>startExam(s.level+1),{main:1,id:'up'}]]:[]),
     ['New questions',()=>startExam(s.level),{main:!(won&&higher),id:'again'}],
-    ...(won?[]:[['Practise Station 1',()=>go(2),{id:'toPlay'}]]),
+    ...(won?[]:[['Practise Station 1',()=>visit(0,2),{id:'toPlay'}]]),
     ['Choose a level',()=>go(4),{id:'choose'}]]);
 }
