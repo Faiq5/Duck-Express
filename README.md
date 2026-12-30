@@ -19,7 +19,8 @@ A grammar game for Class 11 and 12 students. Station 1: play / plays.
 ## Files
 
 - `public/questions/station1.js` - **the question bank** (edit this to change questions)
-- `public/game.js` - how the game works, and the drawings
+- `public/game.js` - how the game works, and the drawings of the characters
+- `public/scenes.js` - the pictures for the added sentences
 - `public/style.css` - colours and layout
 - `public/index.html` - the page
 - `public/fonts/` - the fonts and their licences (no calls to Google)
@@ -28,6 +29,9 @@ A grammar game for Class 11 and 12 students. Station 1: play / plays.
 The first page offers Teach me (the tutorial), Play, and Exam practice (not built yet). Exam practice is locked until a student gets 5 Hard sentences right.
 There is no sign-up: this is saved in the student's own browser.
 
-The game plays the first 8 questions of each level. Extra questions are not shown yet.
+Each level has 40 sentences. A game is 8 of them, picked at random, with the ones the student has not
+seen yet coming first. Every set of 8 keeps the same mix (see `RATIO` in `public/game.js`).
+To add a question, put it at the end of its level. For a second noun that can mislead add `trick: true`,
+and for a new idea add `mystery: true`. Easy and Medium questions also need a `picture:`.
 
 Students' carriages and stamps are saved in their own browser only.

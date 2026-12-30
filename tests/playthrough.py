@@ -1,4 +1,4 @@
-"""Plays every sentence at every level in headless Chrome, checks behaviour and saves screenshots."""
+"""Plays one set of 8 at every level in headless Chrome, checks behaviour and saves screenshots."""
 import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -96,8 +96,10 @@ with sync_playwright() as p:
         if level:
             page.click("#choose", force=True)
         page.click(f"#lvl{level}")
+        # one wrong answer per level, on a sentence that is not a new idea
+        slip = page.evaluate("state.set.findIndex((q, i) => i > 0 && q.length === 5)")
         for i in range(8):
-            q = page.evaluate(f"SETS[{level}][{i}]")
+            q = page.evaluate(f"state.set[{i}]")
             verb, many, mystery = q[1], q[2], len(q) > 5
             right = verb if many else verb + "s"
             wrong = verb + "s" if many else verb
@@ -111,7 +113,7 @@ with sync_playwright() as p:
             else:
                 page.wait_for_timeout(900)
             page.screenshot(path=shots / f"{name}{i + 1}.png")
-            if i == 1 and not mystery:
+            if i == slip:
                 page.click(f"#v-{wrong}")
                 page.wait_for_timeout(1000)
                 bubble = page.inner_text("#bubble")
@@ -245,7 +247,7 @@ with sync_playwright() as p:
     small.screenshot(path=shots / "small-play.png")
     small.click("#lvl0")
     small.wait_for_timeout(3200)
-    verb = small.evaluate("SETS[0][0][2] ? SETS[0][0][1] : SETS[0][0][1] + 's'")
+    verb = small.evaluate("state.set[0][2] ? state.set[0][1] : state.set[0][1] + 's'")
     check(on_screen("#v-" + verb) and on_screen("#box"), "answers or hint off a small screen")
     small.click("#v-" + verb, force=True)
     small.wait_for_selector("#next", timeout=15000)
