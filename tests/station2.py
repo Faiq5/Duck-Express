@@ -149,7 +149,7 @@ with sync_playwright() as p:
                 page.click(f"#v-{wrong}")
                 page.wait_for_timeout(3600)
                 msg = page.inner_text("#box")
-                want = [["have"], ["How many have it?", "is special"], ["Try again"]][level]
+                want = [[q[4]], ["How many have it?", "is special"], ["Try again"]][level]
                 check(any(w in msg for w in want), f"{name} wrong message: {msg}")
                 page.screenshot(path=shots / f"s2-{name}-wrong.png")
             page.click(f"#v-{wrong if mystery else right}")
@@ -219,6 +219,12 @@ with sync_playwright() as p:
     locked.click("#st1")
     locked.screenshot(path=shots / "s2-small-locked.png")
     check(locked.evaluate("document.querySelector('#exam').getBoundingClientRect().bottom <= innerHeight + 4"), "locked page off a small screen")
+
+    # "Practise Station 1" after Exam practice goes to Station 1, even if Station 2 was chosen
+    pg = new(save='{"stamps":[1,0,0],"station":1,"open":1}')
+    pg.evaluate("startExam(0); finishExam(false)")
+    pg.click("#toPlay")
+    check("play / plays" in pg.inner_text("#rule"), "Practise Station 1 opened the wrong station")
     browser.close()
 
 print("errors:", errors)
