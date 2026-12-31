@@ -96,6 +96,7 @@ function finishExam(timeUp){
   s.opened=s.level<PAPERS.length-1&&!examOpen(s.level+1)&&s.marks>=PAPERS[s.level].pass;
   save.exam.best[s.level]=Math.max(save.exam.best[s.level]||0,s.marks);keep();
   render();scrollTo({top:0});
+  Music.fx(s.marks>=PAPERS[s.level].pass?'win':'lose');
 }
 /* the stations whose verbs were wrong or left blank, the one with most mistakes first */
 function toPractise(s){

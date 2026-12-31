@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Duck Express: choose the sounds</title>
+<style>
+  body{margin:0;background:#0e5a60;color:#1d1743;font-family:system-ui,sans-serif;line-height:1.4}
+  main{width:min(560px,calc(100% - 24px));margin:0 auto;padding:16px 0 90px}
+  h1,.lead{color:#fff5d6}h1{font-size:1.4rem;margin:0 0 4px}.lead{margin:0 0 8px}
+  section{background:#fff5d6;border:3px solid #1d1743;border-radius:18px;padding:12px;margin-top:14px}
+  h2{font-size:1.1rem;margin:0}.when{margin:2px 0 0;font-size:.9rem}
+  .opt{background:#fff;border:3px solid #1d1743;border-radius:14px;padding:10px;margin-top:10px}
+  .opt.on{background:#ffe7a3}
+  .row{display:flex;flex-wrap:wrap;gap:8px}.row b{flex:1 0 100%}
+  button,a.go{min-height:40px;padding:0 14px;border:3px solid #1d1743;border-radius:12px;background:#ffb200;color:#1d1743;font:inherit;font-weight:700;box-shadow:0 3px 0 #1d1743}
+  button.use{background:#fff}button.use[aria-pressed=true]{background:#1d1743;color:#fff}
+  dl{display:grid;grid-template-columns:auto 1fr;gap:1px 8px;margin:8px 0 0;font-size:.85rem}dt{font-weight:700}dd{margin:0}
+  .bar{position:fixed;left:0;right:0;bottom:0;background:#fff5d6;border-top:3px solid #1d1743;padding:10px 12px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
+  a.go{display:inline-flex;align-items:center;text-decoration:none}
+</style>
+</head>
+<body>
+<main>
+  <h1>Choose the sounds</h1>
+  <p class="lead">Tap Listen to hear one. Tap Use to try it in the game. Then tell Claude your codes.</p>
+  <div id="list"></div>
+</main>
+<div class="bar"><b id="codes"></b><a class="go" href="index.html">Open the game</a></div>
+<script src="sounds.js"></script>
+<script>
+const GROUPS=[
+  ['home','A','First page tune','Plays on the first page only.',SOUNDS.HOME,[
+    ['Cheerful, with a train rhythm','Can tire after many minutes','Makes the first page feel like a game','Class 12 may find it childish'],
+    ['Warm, easy to remember','A high whistle can be sharp on phones','Could become Duck Express’s own theme','Students may start whistling in class'],
+    ['Calm, suits older students','Feels less like a game','Works in a quiet classroom','May feel slow or sleepy']]],
+  ['play','B','Playing tune','Plays in the lessons and in Play. Tests and Exam practice stay silent.',SOUNDS.PLAY,[
+    ['Very light, leaves room to think','Some may hardly notice it','Train sound without distraction','The repeated chug may annoy some'],
+    ['Relaxed, like study music','The beat is weak on small speakers','Makes long practice pleasant','A beat can pull attention from reading'],
+    ['Bright, keeps energy up','The busiest of the three','Can motivate quick Easy rounds','May distract in Hard sentences']]],
+  ['click','C','Click','Every button, except the answers.',SOUNDS.CLICK,[
+    ['Short and friendly','Soft in a noisy room','Fits a playful game','Heard hundreds of times'],
+    ['Natural, the least tiring','The quietest','Good for long practice','May sound plain'],
+    ['Playful','Easy to notice','Suits the duck','Can tire sooner']]],
+  ['win','D','Success','A set or a paper finished well. In Play, 5 or more of 8 right first time.',SOUNDS.WIN,[
+    ['Matches the train','The longest','Makes finishing feel like arriving','Loud in a quiet room'],
+    ['A clear feeling of winning','Sounds like many other games','Good reward for Hard','Too grand for Easy'],
+    ['Light and magical','Nothing to do with trains','Pleasant to hear often','High notes are thin on phones']]],
+  ['lose','E','Try again','A set or a paper that did not go well.',SOUNDS.LOSE,[
+    ['Clear but kind','Falling notes can still feel like failing','Calm moment before trying again','Weak students may feel judged'],
+    ['Train character, not a buzzer','The steam can sound like noise','Turns a mistake into part of the story','May be heard as a fault'],
+    ['Ends upward, encourages a retry','Could be mistaken for success','Supports weak students','Too cheerful for some']]]];
+const picks={home:0,play:0,click:0,win:0,lose:2};
+try{Object.assign(picks,JSON.parse(localStorage.getItem('duck-picks')||'{}'))}catch(e){}
+let ctx=null,bed=null,timer=0,playing='';
+function audio(){if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();if(ctx.state!=='running')ctx.resume()}
+function stop(){if(!playing)return;clearInterval(timer);bed.gain.setTargetAtTime(0,ctx.currentTime,.05);const b=document.getElementById('l'+playing);if(b)b.textContent='▶ Listen';playing=''}
+function listen(kind,id,item){
+  audio();const same=playing===id;stop();if(same)return;
+  if(!item.steps){item.at(ctx,SOUNDS.bus(ctx,1.1),ctx.currentTime+.05);return}
+  playing=id;document.getElementById('l'+id).textContent='■ Stop';bed=SOUNDS.bus(ctx,kind==='home'?1:.8);
+  let step=0,next=ctx.currentTime+.05;const tick=()=>{while(next<ctx.currentTime+.4){item.at(ctx,bed,step,next);step=(step+1)%item.steps;next+=30/item.bpm}};
+  timer=setInterval(tick,100);tick();
+}
+const list=document.getElementById('list');
+function mark(){
+  GROUPS.forEach(([kind,letter,,,items])=>items.forEach((x,i)=>{const on=picks[kind]===i,u=document.getElementById('u'+letter+(i+1));
+    u.setAttribute('aria-pressed',on);u.textContent=on?'✓ Using':'Use';u.closest('.opt').classList.toggle('on',on)}));
+  document.getElementById('codes').textContent=GROUPS.map(([kind,letter])=>letter+(picks[kind]+1)).join(' · ');
+}
+GROUPS.forEach(([kind,letter,title,when,items,swot])=>{
+  const s=document.createElement('section');s.innerHTML=`<h2>${title}</h2><p class="when">${when}</p>`;
+  items.forEach((item,i)=>{
+    const id=letter+(i+1),d=document.createElement('div');d.className='opt';
+    d.innerHTML=`<div class="row"><b>${id} · ${item.name}</b><button type="button" id="l${id}">▶ Listen</button><button type="button" class="use" id="u${id}">Use</button></div>
+      <dl>${['Strength','Weakness','Opportunity','Threat'].map((t,k)=>`<dt>${t}</dt><dd>${swot[i][k]}</dd>`).join('')}</dl>`;
+    s.append(d);
+    d.querySelector('#l'+id).onclick=()=>listen(kind,id,item);
+    d.querySelector('#u'+id).onclick=()=>{picks[kind]=i;try{localStorage.setItem('duck-picks',JSON.stringify(picks))}catch(e){}mark()};
+  });
+  list.append(s);
+});
+mark();
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+</script>
+</body>
+</html>

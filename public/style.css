@@ -252,3 +252,10 @@ h1{font-family:var(--display);font-weight:400;font-size:clamp(1.5rem,7vw,2.3rem)
 .controls button:disabled{opacity:.45;cursor:default}
 .controls .pick{flex-basis:100%;display:flex;gap:10px;justify-content:center}
 .controls .pick button[aria-pressed=true]{background:var(--noun)}
+
+/* the music button, in whichever top row the screen has */
+#sound{display:inline-flex;align-items:center;justify-content:center;flex:none;width:42px;min-height:40px;padding:0;border:3px solid var(--ink);border-radius:12px;background:var(--paper);color:var(--ink);box-shadow:0 3px 0 var(--ink)}
+#sound[hidden]{display:none}
+#sound:active{translate:0 2px;box-shadow:0 1px 0 var(--ink)}
+#sound svg{width:22px;height:22px}
+.top:has(#skiptut:not([hidden])) #sound{margin-left:6px}

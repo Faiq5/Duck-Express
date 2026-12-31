@@ -107,12 +107,12 @@ async function placeRule(k){
   const s=state;busy=true;const right=s.q===0?'V':'N';
   await jumpS(k);
   if(state!==s)return;
-  if(k!==right){duck('Oops! One or many?','point');
+  if(k!==right){Music.fx('wrong');duck('Oops! One or many?','point');
     move($('machine'),[{transform:'none'},{transform:'translateX(-8px)'},{transform:'translateX(8px)'},{transform:'none'}],350);
     say(state.q===0?'“Boys” means more than one boy, but only one is in the window.':'“Plays” is for one boy, but two are in the window.','bad');
     todo('Try again: tap the other word.');busy=false;return;
   }
-  duck('Good job!','jump');await run(900);if(state!==s)return;s.q++;busy=false;render();
+  Music.fx('right');duck('Good job!','jump');await run(900);if(state!==s)return;s.q++;busy=false;render();
 }
 function showRule(){
   const p=n=>`<svg viewBox="0 0 ${n*110+10} 112" aria-hidden="true">${Array.from({length:n},(_,i)=>`<g transform="translate(${i*110} 0)">${DRAW.boy(i)}</g>`).join('')}</svg>`;
@@ -188,13 +188,13 @@ async function placeRule2(w){
   await turnOver(b,w);
   if(state!==s)return;
   if(w!==right){
-    b.classList.add('bad');shake();duck(who==='I'?'Oops! “I” is special.':'Oops! One or many?','point');
+    b.classList.add('bad');shake();Music.fx('wrong');duck(who==='I'?'Oops! “I” is special.':'Oops! One or many?','point');
     say(who==='I'?'“I” never takes “has”.':n===1?'“Have” is for more than one, but only one boy is here.':'“Has” is for just one, but two boys are here.','bad');
     todo('Try again: tap the other word.');
     await new Promise(f=>setTimeout(f,900));if(state!==s)return;
     b.className='blank';b.innerHTML='&nbsp;';busy=false;return;
   }
-  buttons([]);duck('Good job!','jump');await run(900);if(state!==s)return;s.q++;busy=false;render();
+  buttons([]);Music.fx('right');duck('Good job!','jump');await run(900);if(state!==s)return;s.q++;busy=false;render();
 }
 function showRule2(){
   const p=(n,draw)=>`<svg viewBox="0 0 ${n*110+10} 112" aria-hidden="true">${Array.from({length:n},(_,i)=>`<g transform="translate(${i*110} 0)">${draw(i)}</g>`).join('')}</svg>`;
@@ -267,13 +267,13 @@ async function placeRule3(w){
   await turnOver(b,w);
   if(state!==s)return;
   if(w!==q.right){
-    b.classList.add('bad');shake();duck(q.right==='am'?'Oops! “I” is special.':'Oops! One or many?','point');
+    b.classList.add('bad');shake();Music.fx('wrong');duck(q.right==='am'?'Oops! “I” is special.':'Oops! One or many?','point');
     say(q.right==='am'?'“I” takes only “am”.':w==='am'?'“Am” is only for “I”.':q.right==='is'?'“Are” is for more than one, but only one boy is here.':'“Is” is for just one, but two boys are here.','bad');
     todo('Try again: tap another word.');
     await new Promise(f=>setTimeout(f,900));if(state!==s)return;
     b.className='blank';b.innerHTML='&nbsp;';busy=false;return;
   }
-  buttons([]);duck('Good job!','jump');await run(900);if(state!==s)return;s.q++;busy=false;render();
+  buttons([]);Music.fx('right');duck('Good job!','jump');await run(900);if(state!==s)return;s.q++;busy=false;render();
 }
 function showRule3(){
   const p=(n,draw)=>`<svg viewBox="0 0 ${n*110+10} 112" aria-hidden="true">${Array.from({length:n},(_,i)=>`<g transform="translate(${i*110} 0)">${draw(i)}</g>`).join('')}</svg>`;
@@ -645,13 +645,13 @@ async function answer(w,button){
     s.solved=true;drawLine(q,true);
     if(mystery)say((w===right?'Yes! ':`Good guess! It is “${right}”. `)+why,w===right?'good':'');
     else say('Correct!'+(s.level&&s.missed.includes(s.i)?' '+why:''),'good');
-    if(w===right){duck(s.i%2?'The train moves!':'Good job!','jump');confetti()}
+    if(w===right){Music.fx('right');duck(s.i%2?'The train moves!':'Good job!','jump');confetti()}
     await board();
     if(state!==s)return;
     nextButton();
   }else{
     if(!s.missed.includes(s.i))s.missed.push(s.i);
-    blank.classList.add('bad');shake();todo('Try again: choose the correct verb.');duck(s.level===2?'Oops!':'Hint!','point');
+    blank.classList.add('bad');shake();Music.fx('wrong');todo('Try again: choose the correct verb.');duck(s.level===2?'Oops!':'Hint!','point');
     if(s.level===0)say(why,'bad');
     else if(s.level===1)flyHint(x.clue(q),'bad');
     else say('','bad');
@@ -667,6 +667,7 @@ function next(){
   if(s.i===7){const k=slot(s.level),after=s.station+1,before=!STATIONS[after]||stationOpen(after);s.end=true;s.newStamp=save.stamps[k]?-1:s.level;s.added=!save.cars.includes(k);if(s.added)save.cars.push(k);save.stamps[k]=1;s.opened=!before&&stationOpen(after)?after:0;keep()}
   else{s.i++;s.solved=false}
   render();
+  if(s.end)Music.fx(8-s.missed.length>=5?'win':'lose');
 }
 function results(){
   const s=state,set=s.set,ok=8-s.missed.length;
@@ -720,8 +721,9 @@ function testNext(){
   const s=state;
   if(s.i<4)s.i++;
   else{const ok=s.list.filter((q,i)=>s.picks[i]===ST().right(q)).length;s.end=true;
-    if(ok===5&&!s.station)save.open=1;if(s.skip&&ok>=4)save.skipped=Math.max(s.skip,save.skipped||0);keep()}
+    s.won=ok>=(s.skip?4:5);if(ok===5&&!s.station)save.open=1;if(s.skip&&ok>=4)save.skipped=Math.max(s.skip,save.skipped||0);keep()}
   render();scrollTo({top:0});
+  if(s.end)Music.fx(s.won?'win':'lose');
 }
 function testResults(){
   const s=state,x=ST(),ok=s.list.filter((q,i)=>s.picks[i]===x.right(q)).length,won=ok>=(s.skip?4:5);
@@ -752,6 +754,7 @@ function render(){
   $('levels').hidden=!playing;$('train').hidden=!practice;todo('');
   $('stop').setAttribute('aria-label',test?'Back to the first page':paper?'Leave this paper':'Back to choose a level');
   $('machine').hidden=panel;$('rule').hidden=!panel;$('exambox').hidden=!first;
+  Music.screen(test||paper,playing?$('levels'):document.querySelector('.top'),first?'home':'play');
   if(!practice)$('screen').className='screen';
   if(first)start_page();
   else if(s.stage===0)x.watch();
