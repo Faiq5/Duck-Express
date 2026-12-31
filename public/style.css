@@ -50,14 +50,16 @@ button:focus-visible{outline:4px solid var(--pink);outline-offset:3px}
 .way b{display:block;font-size:1.35rem}.way span{display:block;font-size:.95rem;line-height:1.35}
 #teach{background:var(--gold)}#play{background:var(--pink)}
 #skiptest{background:var(--gold)}
-.stations{display:flex;gap:10px;margin-top:10px}
-.station{flex:1;padding:5px 6px;border:3px solid var(--ink);border-radius:14px;background:#fff;line-height:1.2}
+.stations{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.station{min-width:0;padding:5px 3px;border:3px solid var(--ink);border-radius:14px;background:#fff;line-height:1.2}
 .station small{display:block;font-size:.75rem;font-weight:700}
-.station b{display:block;font-size:1.1rem}
+.station b{display:block;font-size:1rem;white-space:nowrap}
+.lock{width:.7rem;height:.8rem;margin-right:3px;vertical-align:-1px}
 .station[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 .stations+.way,.stations+.care{margin-top:12px}
 .got{display:inline-block}
 #exam{background:#b9d3d3}#exam.open{background:#8fe0b0}
+#exambox .way{margin-top:24px;border-width:4px;border-radius:20px}
 .way:disabled{cursor:default;background:#d9d4c3}.way:disabled:active{translate:0;box-shadow:0 4px 0 var(--ink)}
 .paperlvl{background:#fff}
 /* exam practice: a plain paper, no pictures and no nudging */
@@ -138,6 +140,8 @@ body:not(.practice) .controls{margin-top:8px}}
 #bubble{grid-column:1/-1;justify-self:start;position:relative;background:#fff;border:3px solid var(--ink);border-radius:16px;padding:7px 14px;font-weight:700;line-height:1.3}
 #bubble::before{content:"";position:absolute;left:18px;bottom:-12px;border:8px solid transparent;border-top-color:var(--ink);border-bottom:0;border-top-width:10px}
 .controls button.word{background:var(--verb);font:400 1.8rem/1 var(--hand);min-width:130px;min-height:56px}
+/* is / am / are are three short words, so they fit on one line */
+.controls #v-is,.controls #v-am,.controls #v-are{min-width:96px}
 .hintfly{position:fixed;z-index:12;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:6px;overflow:hidden;pointer-events:none;background:#fff;border:3px solid var(--ink);line-height:1.4}
 .hintfly.bad{background:#ffe1e1}
 .lvl{flex:1;border:3px solid var(--ink);border-radius:14px;background:var(--gold);padding:10px 4px;box-shadow:0 4px 0 var(--ink)}

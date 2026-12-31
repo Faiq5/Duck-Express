@@ -208,6 +208,85 @@ function showRule2(){
   buttons([['Try it yourself',()=>go(2),{main:1,id:'toTurn'}]]);
 }
 
+/* ---------- Station 3, Watch: a name tag changes, and am / is / are flips with it ---------- */
+/* each step: the word in the sentence, the verb, the people in the window, the button that comes next */
+const TAG3={
+  I:{verb:'am',people:[[()=>BOY(1),'I']]},
+  You:{verb:'are',people:[[()=>GIRL(2),'YOU']]},
+  He:{verb:'is',people:[[()=>BOY(0),'HE']]},
+  She:{verb:'is',people:[[()=>GIRL(0),'SHE']]},
+  We:{verb:'are',people:[[()=>BOY(1),'WE'],[()=>GIRL(0),'']]},
+  They:{verb:'are',people:[[()=>BOY(2),'THEY'],[()=>GIRL(1),'']]},
+  'Ali and Sara':{verb:'are',people:[[()=>BOY(0),'ALI'],[()=>GIRL(0),'SARA']]}
+};
+const STEPS3=['I','You','He','She','We','They','Ali and Sara'];
+function cast3(people){
+  $('cast').innerHTML=people.map(([draw,tag])=>`<div class="who"><svg viewBox="0 0 120 112" aria-hidden="true">${draw()}${tag?pill(tag,100):''}</svg></div>`).join('');
+  $('count').textContent=NUM[people.length];
+}
+function sentence3(subject,verb,rest){
+  $('screen').className='screen';
+  $('screen').innerHTML=`<span class="w noun">${subject}</span>`+(verb?`<span class="w verb" id="v2">${verb}</span>`:'<span class="blank" id="bl">&nbsp;</span>')+`<span class="w">${rest}</span>`;
+}
+function watch3(){
+  const s=state,who=STEPS3[s.step],x=TAG3[who];cover();cast3(x.people);sentence3(who,x.verb,'happy.');watch3Msg();watch3Buttons();duck('',s.step?'':'flag');
+}
+function watch3Msg(){
+  const step=state.step,next=STEPS3[step+1];
+  say(['','“You” takes “are”.','One boy, “he”: it is “is”.','One girl, “she”: “is” stays.','“We” is more than one: “are”.','“They” takes “are” too.','Two people joined by “and”: “are”.'][step]);
+  todo(next?`Now tap “${next}”. Watch the verb.`:'Now tap “Find the rule”.');
+}
+function watch3Buttons(){
+  const next=STEPS3[state.step+1];
+  buttons([next?[next,()=>change3(next),{main:1,id:'who-'+next.split(' ')[0]}]:['Find the rule',()=>go(1),{main:1,id:'toRule'}]]);
+}
+async function change3(who){
+  const s=state,before=TAG3[STEPS3[s.step]].verb,x=TAG3[who];busy=true;buttons([]);$('machine').classList.add('run');
+  cast3(x.people);
+  for(const el of [...$('cast').children])drop(el);
+  sentence3(who,x.verb,'happy.');
+  if(x.verb!==before){$('v2').textContent=before;await turnOver($('v2'),x.verb)}else await new Promise(f=>setTimeout(f,calm?0:600));
+  if(state!==s)return;
+  $('machine').classList.remove('run');s.step++;watch3Msg();watch3Buttons();busy=false;
+}
+
+/* ---------- Station 3, Find the rule ---------- */
+const ASK3=[
+  {subject:'I',people:[[()=>BOY(1),'I']],right:'am',task:'This is “I”. Tap the correct verb.'},
+  {subject:'The boy',people:[[()=>BOY(0),'']],right:'is',task:'ONE boy. Tap the correct verb.'},
+  {subject:'The boys',people:[[()=>BOY(0),''],[()=>BOY(1),'']],right:'are',task:'TWO boys. Tap the correct verb.'}
+];
+function askRule3(){
+  const s=state,q=ASK3[s.q];cover();cast3(q.people);sentence3(q.subject,'','happy.');
+  say(['','Yes, “I am happy.”','Yes, “The boy is happy.”'][s.q],s.q?'good':'');todo(q.task);
+  buttons(['is','am','are'].map(w=>[w,()=>placeRule3(w),{cls:'word',id:'v-'+w}]));
+}
+async function placeRule3(w){
+  const s=state,q=ASK3[s.q];if(busy)return;busy=true;
+  const b=$('bl');b.className='blank full';b.textContent=w;
+  await turnOver(b,w);
+  if(state!==s)return;
+  if(w!==q.right){
+    b.classList.add('bad');shake();duck(q.right==='am'?'Oops! “I” is special.':'Oops! One or many?','point');
+    say(q.right==='am'?'“I” takes only “am”.':w==='am'?'“Am” is only for “I”.':q.right==='is'?'“Are” is for more than one, but only one boy is here.':'“Is” is for just one, but two boys are here.','bad');
+    todo('Try again: tap another word.');
+    await new Promise(f=>setTimeout(f,900));if(state!==s)return;
+    b.className='blank';b.innerHTML='&nbsp;';busy=false;return;
+  }
+  buttons([]);duck('Good job!','jump');await run(900);if(state!==s)return;s.q++;busy=false;render();
+}
+function showRule3(){
+  const p=(n,draw)=>`<svg viewBox="0 0 ${n*110+10} 112" aria-hidden="true">${Array.from({length:n},(_,i)=>`<g transform="translate(${i*110} 0)">${draw(i)}</g>`).join('')}</svg>`;
+  $('rule').innerHTML=`<h2>You found the rule</h2>
+  <div class="row">${p(1,()=>BOY(1)+pill('I',102))}<div><p class="eg small">I <span class="g">am</span> happy.</p><p>Only <b>I</b> takes <b>am</b>.</p></div></div>
+  <div class="row">${p(1,i=>BOY(i))}<div><p class="eg small">The boy <span class="g">is</span> happy.</p><p><b>One</b> person or thing: use <b>is</b>.</p></div></div>
+  <div class="row">${p(2,i=>BOY(i))}<div><p class="eg small">The boys <span class="g">are</span> happy.</p><p><b>More than one</b>, and <b>you</b>: use <b>are</b>.</p></div></div>
+  <details class="more"><summary>Why? And watch out!</summary><p class="care"><b>Why?</b> “Am”, “is” and “are” are three forms of one verb, “be”. The subject chooses the form.</p>
+  <p class="care"><b>Watch out:</b> “Ali and Sara <b>are</b> friends.” Two joined by “and” are more than one. “The box of apples <b>is</b> heavy.” The box is heavy, so “is”.</p></details>`;
+  say('');todo('');
+  buttons([['Try it yourself',()=>go(2),{main:1,id:'toTurn'}]]);
+}
+
 /* ---------- the stations ----------
    ratio: how many of each kind go into one set of 8, as [one is doing it, more than one].
    A single number means "this many, either way", and 'rest' fills the set up to 4 and 4. */
@@ -231,13 +310,21 @@ const STATIONS=[
     fill:w=>`<span class="got">${w}</span>`,
     filled:q=>`<span class="g">${q[2]?'have':'has'}</span>`,
     doer:w=>w,
-    hint:q=>special(q)||'Who has it? Count only them.',clue:q=>special(q)||'How many have it?'}
+    hint:q=>special(q)||'Who has it? Count only them.',clue:q=>special(q)||'How many have it?'},
+  {name:'is / am / are',mark:'is',bank:BANK3,watchTitle:'Watch the verb',asks:3,
+    watch:()=>watch3(),ask:()=>askRule3(),card:()=>showRule3(),
+    ratio:[{plain:[3,3],trick:[1,1]},{new:1,trick:[2,2],plain:'rest'},{plain:[2,3],new:[2,1]}],
+    options:()=>['is','am','are'],right:q=>q[1],
+    fill:w=>`<span class="got">${w}</span>`,
+    filled:q=>`<span class="g">${q[1]}</span>`,
+    doer:w=>w,
+    hint:q=>special(q)||'Who is it about? Count only them.',clue:q=>special(q)||'How many is it about?'}
 ];
 const ST=()=>STATIONS[state.station||0];
 
-/* ---------- 3. Your turn: the questions are in questions/station1.js and station2.js ---------- */
+/* ---------- 3. Your turn: the questions are in questions/station1.js to station3.js ---------- */
 const KEYS=['easy','medium','hard'];
-/* a level of a station as one number: 0 to 2 for Station 1, 3 to 5 for Station 2 */
+/* a level of a station as one number: 0 to 2 for Station 1, 3 to 5 for Station 2, 6 to 8 for Station 3 */
 const slot=level=>(state.station||0)*3+level;
 const sortOf=q=>q.mystery?'new':q.trick?'trick':'plain';
 const short=q=>[q.sentence,q.verb,q.many?1:0,q.picture||'',q.why,...(q.mystery?[1]:[])];
@@ -463,13 +550,15 @@ if(!Array.isArray(save.cars))save.cars=[0,1,2].filter(i=>save.stamps[i]);
 if(!Array.isArray(save.used))save.used=[];
 if(!save.exam)save.exam={best:[],used:[]};
 if(!STATIONS[save.station])save.station=0;
-/* Station 2 opens after any level of Station 1, or with the skip test */
-const stationOpen=k=>k===0||!!save.skipped||[0,1,2].some(l=>save.stamps[l]);
+/* a station opens after any level of the one before it, or with the skip test.
+   save.skipped is the last station opened by a skip test (1 is Station 2) */
+const stationOpen=k=>k===0||save.skipped>=k||[0,1,2].some(l=>save.stamps[(k-1)*3+l]);
 const keep=()=>{try{localStorage.setItem('verbtrain-s1',JSON.stringify(save))}catch(e){}};
 const wheels=(x)=>`<circle cx="${x+12}" cy="50" r="7" fill="${INK}"/><circle cx="${x+48}" cy="50" r="7" fill="${INK}"/>`;
 /* a carriage is one finished level: station * 3 + level. Three to a row, the second row carrying on */
 function myTrain(fresh){
-  const slots=(stationOpen(1)||save.cars.length>3)?6:3,rows=Math.ceil(slots/3);
+  const last=Math.max(0,...STATIONS.map((x,k)=>stationOpen(k)?k:0),...save.cars.map(c=>Math.floor(c/3)));
+  const slots=(last+1)*3,rows=last+1;
   const cars=Array.from({length:slots},(_,k)=>{
     const x=(k<3?156:230)-(k%3)*74,y=Math.floor(k/3)*62,c=save.cars[k];
     if(c===undefined)return `<rect x="${x}" y="${y+14}" width="64" height="32" rx="6" fill="none" stroke="${INK}" stroke-width="2" stroke-dasharray="6 5"/>`;
@@ -486,18 +575,21 @@ function myTrain(fresh){
 const ticket=(fresh)=>`<p class="label">My ticket: ${ST().name}</p><div class="stamps">${LEVELS.map((n,i)=>`<span class="stamp ${save.stamps[slot(i)]?'on':''} ${fresh===i?'thump':''}">${save.stamps[slot(i)]?'✓ ':''}${n}</span>`).join('')}</div>`;
 
 /* ---------- the first page ---------- */
+const LOCK=`<svg class="lock" viewBox="0 0 12 14" role="img" aria-label="Locked:"><path d="M3 7V4.5a3 3 0 0 1 6 0V7" fill="none" stroke="currentColor" stroke-width="2"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>`;
 function start_page(){
   const k=save.station,open=stationOpen(k);
   $('rule').innerHTML=`<h2>Where to?</h2>
-  <div class="stations" role="group" aria-label="Stations">${STATIONS.map((x,i)=>`<button type="button" class="station" id="st${i}" aria-pressed="${i===k}"><small>Station ${i+1}${stationOpen(i)?'':' · locked'}</small><b>${x.name}</b></button>`).join('')}</div>
+  <div class="stations" role="group" aria-label="Stations">${STATIONS.map((x,i)=>`<button type="button" class="station" id="st${i}" aria-pressed="${i===k}"><small>${stationOpen(i)?'':LOCK}Station ${i+1}</small><b>${x.name.replace(/ \/ /g,'/')}</b></button>`).join('')}</div>
   ${open?`<button type="button" class="way" id="teach"><b>Teach me</b><span>New here? Start with this.</span></button>
   <button type="button" class="way" id="play"><b>Play</b><span>Easy, Medium or Hard</span></button>`
-  :`<p class="care">Finish any level of <b>${STATIONS[0].name}</b> to open this station.</p>
-  <button type="button" class="way" id="skiptest"><b>Skip test</b><span>Know ${STATIONS[0].name} already? Get 4 of 5 right.</span></button>`}
-  <button type="button" class="way ${save.open?'open':''}" id="exam"><b>Exam practice</b><span>With a timer, like the board paper</span><em>${save.open?'Open for you':'Locked: answer 5 Hard questions'}</em></button>`;
+  :stationOpen(k-1)?`<p class="care">Finish any level of <b>${STATIONS[k-1].name}</b> to open this station.</p>
+  <button type="button" class="way" id="skiptest"><b>Skip test</b><span>Know ${STATIONS[k-1].name} already? Get 4 of 5 right.</span></button>`
+  :`<p class="care">Open <b>Station ${k} (${STATIONS[k-1].name})</b> first. Then you can open this one.</p>`}`;
+  // Exam practice is not part of any station, so it sits outside the stations card
+  $('exambox').innerHTML=`<button type="button" class="way ${save.open?'open':''}" id="exam"><b>Exam practice</b><span>With a timer, like the board paper</span><em>${save.open?'Open for you':`Locked: answer 5 Hard questions on ${STATIONS[0].name.replace(/ /g,'&nbsp;')}`}</em></button>`;
   STATIONS.forEach((x,i)=>$('st'+i).onclick=()=>{save.station=i;keep();go(-1)});
   if(open){$('teach').onclick=()=>go(0);$('play').onclick=()=>go(2)}
-  else $('skiptest').onclick=()=>startTest(true);
+  else if($('skiptest'))$('skiptest').onclick=()=>startTest(k);
   $('exam').onclick=()=>save.open?go(4):startTest();
   say('');todo('');duck('All aboard!','flag');buttons([]);
 }
@@ -572,7 +664,7 @@ async function answer(w,button){
 }
 function next(){
   const s=state;
-  if(s.i===7){const k=slot(s.level),before=stationOpen(1);s.end=true;s.newStamp=save.stamps[k]?-1:s.level;s.added=!save.cars.includes(k);if(s.added)save.cars.push(k);save.stamps[k]=1;s.opened=!before&&stationOpen(1);keep()}
+  if(s.i===7){const k=slot(s.level),after=s.station+1,before=!STATIONS[after]||stationOpen(after);s.end=true;s.newStamp=save.stamps[k]?-1:s.level;s.added=!save.cars.includes(k);if(s.added)save.cars.push(k);save.stamps[k]=1;s.opened=!before&&stationOpen(after)?after:0;keep()}
   else{s.i++;s.solved=false}
   render();
 }
@@ -581,10 +673,10 @@ function results(){
   const items=set.map((q,i)=>`<li>${q[0].replace(/[{}]/g,'').replace('___',ST().filled(q))}${s.missed.includes(i)?' <small>tried again</small>':q[5]?' <small>new idea</small>':''}</li>`).join('');
   $('rule').innerHTML=`<h2>${ok} of 8 right first time</h2><p class="label">Your passengers</p><div class="train" id="full" role="img"></div>${ticket(s.newStamp)}<div class="${s.added?'arrive':''}">${myTrain(s.added)}</div><ul class="done">${items}</ul>`;
   const go_=ok>=7&&s.level<2?[s.level+1,'Try a harder train?']:ok<=4&&s.level>0?[s.level-1,'Try an easier train first?']:null;
-  say(s.opened?`A new station is open: ${STATIONS[1].name}!`:go_?go_[1]:ok===8?'Every sentence right first time. Well done!':'Well done! Play again, or choose another level.','good');
+  say(s.opened?`A new station is open: ${STATIONS[s.opened].name}!`:go_?go_[1]:ok===8?'Every sentence right first time. Well done!':'Well done! Play again, or choose another level.','good');
   duck('We are here! Well done!','cap');todo('Tap a button to play again.');
   drawTrain($('full'),s.level,8);
-  buttons([...(s.opened?[[`Try ${STATIONS[1].name}`,()=>visit(1,0),{main:1,id:'newstation'}]]:[]),...(go_?[[`Play ${LEVELS[go_[0]]}`,()=>startLevel(go_[0]),{main:!s.opened,id:'suggest'}]]:[]),['Play again',()=>startLevel(s.level),{main:!go_&&!s.opened,id:'again'}],['Choose a level',()=>go(2),{id:'choose'}]]);
+  buttons([...(s.opened?[[`Try ${STATIONS[s.opened].name}`,()=>visit(s.opened,0),{main:1,id:'newstation'}]]:[]),...(go_?[[`Play ${LEVELS[go_[0]]}`,()=>startLevel(go_[0]),{main:!s.opened,id:'suggest'}]]:[]),['Play again',()=>startLevel(s.level),{main:!go_&&!s.opened,id:'again'}],['Choose a level',()=>go(2),{id:'choose'}]]);
 }
 async function flyS(from,to){
   if(calm)return;
@@ -605,41 +697,44 @@ function confetti(){
 }
 
 /* ---------- the unlock test: 5 Hard sentences, no help, all 5 to open Exam practice ---------- */
-const TEST=BANK.hard.filter(q=>!q.mystery).map(short);   // mystery sentences are new ideas, so they are not tested
-const rightWord=STATIONS[0].right;
-/* skip: the test that opens Station 2 early. 4 of 5 is enough there; Exam practice needs all 5 */
+/* skip: the number of the station to open early (1 is Station 2). Its test uses the station before it,
+   and 4 of 5 is enough there. Without it, this is the Station 1 test for Exam practice, which needs all 5 */
 function startTest(skip){
-  const some=(many,n)=>shuffle(TEST.filter(q=>q[2]===many)).slice(0,n),one=Math.random()<.5?2:3;
+  skip=typeof skip==='number'?skip:0;
+  const station=skip?skip-1:0,pool=STATIONS[station].bank.hard.filter(q=>!q.mystery).map(short);   // mystery sentences are new ideas, so they are not tested
+  const some=(many,n)=>shuffle(pool.filter(q=>q[2]===many)).slice(0,n),one=Math.random()<.5?2:3;
   const list=shuffle([...some(0,one),...some(1,5-one)]);
-  state={...S0,missed:[],stage:3,list,picks:[],skip:skip===true};render();scrollTo({top:0});
+  state={...S0,station,missed:[],stage:3,list,picks:[],skip};render();scrollTo({top:0});
 }
 function testQuestion(){
   const s=state,q=s.list[s.i],v=q[1],picked=s.picks[s.i];
   $('chip').textContent=`${s.skip?'Skip test':'Unlock test'} · ${s.i+1} of 5`;$('chip').dataset.level=2;
   $('cast').innerHTML='';cover('Words only. Read carefully.');$('count').hidden=true;drawLine(q,false);
-  if(picked){const b=$('bl');b.className='blank full';b.innerHTML=picked===v?v:v+'<span class="s">s</span>'}
+  if(picked){const b=$('bl');b.className='blank full';b.innerHTML=ST().fill(picked,v)}
   say('');todo(picked?(s.i===4?'Tap “See my result”.':'Tap “Next sentence”.'):'Choose the correct verb.');duck(s.i?'':s.skip?'Get four right!':'Get all five right!');
-  buttons([...[v,v+'s'].map(w=>[w,()=>{s.picks[s.i]=w;render()},{cls:'word',id:'v-'+w}]),
+  buttons([...ST().options(v).map(w=>[w,()=>{s.picks[s.i]=w;render()},{cls:'word',id:'v-'+w}]),
     ...(picked?[[s.i===4?'See my result':'Next sentence',testNext,{cls:'main wide',id:'next'}]]:[])]);
   if(picked)$('v-'+picked).setAttribute('aria-pressed','true');
 }
 function testNext(){
   const s=state;
   if(s.i<4)s.i++;
-  else{const ok=s.list.filter((q,i)=>s.picks[i]===rightWord(q)).length;s.end=true;if(ok===5)save.open=1;if(s.skip&&ok>=4)save.skipped=1;keep()}
+  else{const ok=s.list.filter((q,i)=>s.picks[i]===ST().right(q)).length;s.end=true;
+    if(ok===5&&!s.station)save.open=1;if(s.skip&&ok>=4)save.skipped=Math.max(s.skip,save.skipped||0);keep()}
   render();scrollTo({top:0});
 }
 function testResults(){
-  const s=state,ok=s.list.filter((q,i)=>s.picks[i]===rightWord(q)).length,won=ok>=(s.skip?4:5);
-  const items=s.list.map((q,i)=>{const[text,v,many,,why]=q,right=s.picks[i]===rightWord(q);
-    return `<li class="${right?'yes':'no'}"><p>${right?'✓':'✗'} ${text.replace(/[{}]/g,'').replace('___',many?`<b>${v}</b>`:`<b>${v}s</b>`)}</p><p class="why">${right?'':`You chose “${s.picks[i]}”. `}${why}</p></li>`}).join('');
-  const label=s.skip?(won?`${STATIONS[1].name} is open for you.${ok===5?' Exam practice is open too.':''}`:`You need 4 to open ${STATIONS[1].name} early.`)
+  const s=state,x=ST(),ok=s.list.filter((q,i)=>s.picks[i]===x.right(q)).length,won=ok>=(s.skip?4:5);
+  const items=s.list.map((q,i)=>{const[text,,,,why]=q,right=s.picks[i]===x.right(q);
+    return `<li class="${right?'yes':'no'}"><p>${right?'✓':'✗'} ${text.replace(/[{}]/g,'').replace('___',x.filled(q))}</p><p class="why">${right?'':`You chose “${s.picks[i]}”. `}${why}</p></li>`}).join('');
+  const target=s.skip&&STATIONS[s.skip].name;
+  const label=s.skip?(won?`${target} is open for you.${ok===5&&!s.station?' Exam practice is open too.':''}`:`You need 4 to open ${target} early.`)
     :won?'Exam practice is open for you.':'You need all 5 to open Exam practice.';
   $('rule').innerHTML=`<h2>${ok} of 5 right</h2><p class="label">${label}</p><ul class="answers">${items}</ul>`;
   say(won?'Well done!':'Read why, then try again.',won?'good':'');todo('');duck(won?'You did it!':'',won?'cap':'');
   const home=['Go to the first page',()=>go(-1),{id:'done'}];
-  buttons(s.skip?(won?[[`Teach me ${STATIONS[1].name}`,()=>visit(1,0),{main:1,id:'newstation'}],home]:[[`Teach me ${STATIONS[0].name}`,()=>visit(0,0),{main:1,id:'toTeach'}],['Try again',()=>startTest(true),{id:'retry'}],home])
-    :won?[['Start Exam practice',()=>go(4),{main:1,id:'toExam'}],home]:[['Try again',startTest,{main:1,id:'retry'}],['Play first',()=>visit(0,2),{id:'toPlay'}]]);
+  buttons(s.skip?(won?[[`Teach me ${target}`,()=>visit(s.skip,0),{main:1,id:'newstation'}],home]:[[`Teach me ${x.name}`,()=>visit(s.station,0),{main:1,id:'toTeach'}],['Try again',()=>startTest(s.skip),{id:'retry'}],home])
+    :won?[['Start Exam practice',()=>go(4),{main:1,id:'toExam'}],home]:[['Try again',()=>startTest(),{main:1,id:'retry'}],['Play first',()=>visit(0,2),{id:'toPlay'}]]);
 }
 
 /* ---------- which screen is showing ---------- */
@@ -656,7 +751,7 @@ function render(){
   $(paper?'rule':playing?'machine':'say').after($('controls'));
   $('levels').hidden=!playing;$('train').hidden=!practice;todo('');
   $('stop').setAttribute('aria-label',test?'Back to the first page':paper?'Leave this paper':'Back to choose a level');
-  $('machine').hidden=panel;$('rule').hidden=!panel;
+  $('machine').hidden=panel;$('rule').hidden=!panel;$('exambox').hidden=!first;
   if(!practice)$('screen').className='screen';
   if(first)start_page();
   else if(s.stage===0)x.watch();
