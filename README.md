@@ -57,12 +57,15 @@ and is / am / are. Level 4 takes questions from those three levels, plus 60 made
 different stations. Every paper includes all three verb types (see `RECIPE` in `public/exam.js`).
 If a student changes a Play sentence, change its joined copy in Level 4 too.
 
-## Music
+## Sounds
 
-`public/music.js` plays a soft 16-bar tune that the browser makes itself, so there is no audio file. It starts at the
-first tap, is silent during the 5-question tests and Exam practice papers, and the speaker button turns it off
-(remembered in the student's browser). To change the tune, edit `TUNE` in that file.
-To hear it as a sound file: `SAMPLE=tune.wav python3 tests/music.py`.
+All sounds are made by the browser, so there are no audio files. `public/sounds.js` holds them (three first-page
+tunes, three playing tunes, and click, right, wrong, success and try-again sounds) and `public/music.js` decides
+when each one plays. Sound starts at the first tap, is silent during the 5-question tests and Exam practice papers,
+and the speaker button turns it off (remembered in the student's browser).
+
+`public/sounds.html` is a listening page for choosing between them. The choices it saves stay in that browser only;
+to change the sounds for everyone, edit `picks` at the top of `music.js`.
 
 ## Station questions
 
