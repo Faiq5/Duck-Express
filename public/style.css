@@ -34,6 +34,7 @@ button:focus-visible{outline:4px solid var(--pink);outline-offset:3px}
 .chip{margin-left:auto;align-self:center;background:var(--pink);border:3px solid var(--ink);border-radius:12px;padding:5px 12px;font-weight:700;white-space:nowrap}
 .chip[data-level="1"],#lvl1{background:#2563eb;color:#fff}
 .chip[data-level="2"],#lvl2{background:#e23b3f;color:#fff}
+.chip[data-level="3"]{background:#7c4fd0;color:#fff}
 #lvl0{background:var(--pink)}
 .practice .top,.practice header{display:none}
 .top{position:relative;display:flex;justify-content:space-between;align-items:center;width:min(560px,calc(100% - 28px));margin:4px auto 0}
@@ -75,6 +76,9 @@ button:focus-visible{outline:4px solid var(--pink);outline-offset:3px}
 .qnav button{width:38px;height:38px;border:3px solid var(--ink);border-radius:50%;background:#fff;font-weight:700}
 .qnav button.done{background:var(--gold)}
 .qnav button[aria-current=true]{outline:3px solid var(--pink);outline-offset:2px}
+/* ten numbers share one row */
+.qnav.long{gap:4px}.qnav.long button{flex:1;min-width:0;max-width:36px;padding:0;border-radius:10px}
+.qnav.long button[aria-current=true]{outline-offset:0}
 .warn{margin-top:8px;font-weight:700;color:#a01648;text-align:center}.warn:empty{display:none}
 .paper .controls{min-height:0;margin:14px 0 8px}.paper .controls button.main{animation:none}
 .answers b{text-decoration:underline}

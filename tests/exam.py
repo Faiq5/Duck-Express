@@ -49,7 +49,7 @@ with sync_playwright() as p:
             check(not page.locator(hidden).is_visible(), f"{hidden} shows on the paper")
 
     def answer(marks):
-        """answer all five, getting `marks` of them right, and hand in"""
+        """answer them all, getting `marks` of them right, and hand in"""
         keys = right()
         for n, key in enumerate(keys):
             page.click(f"#q{n}")
@@ -95,13 +95,46 @@ with sync_playwright() as p:
     answer(5)
     check("Level 3 is open." in text("#rule"), "Level 3 not open")
     page.click("#up", force=True)
-    answer(5)
-    check("top level" in text("#rule") and page.locator("#up").count() == 0, "top level")
+    answer(3)
+    check("Level 4." in text("#rule") and page.locator("#up").count() == 0, "three marks opened Level 4")
+    page.click("#again", force=True)
+    answer(4)
+    check("Level 4 is open." in text("#rule"), "Level 4 not open")
+
+    # Level 4: ten questions, ten minutes, all the rules
+    page.click("#up", force=True)
+    check(text("#chip") == "Level 4" and text("#clock") in ("10:00", "9:59"), f"Level 4 starts with {text('#clock')}")
+    check(page.locator(".qnav button").count() == 10, "not ten questions")
+    check(on_screen(".qnav") and not page.evaluate("document.documentElement.scrollWidth > innerWidth"), "ten numbers do not fit")
+    page.screenshot(path=shots / "exam-full.png")
+    page.click("#next")
+    check(page.locator("#finish").count() == 0, "Finish shows too early")
+    page.click("#q9")
+    check(page.locator("#next").count() == 0 and page.locator("#finish").count() == 1, "last question buttons")
+    page.click("#finish")
+    check("10 questions have no answer" in text("#rule .warn"), "no warning about ten gaps")
+    answer(7)
+    check(text("#rule h2") == "7 of 10 marks" and "Read the rules" in text("#rule"), f"7 of 10: {text('#rule h2')}")
+    check(page.locator("#toPlay").count() == 1 and page.locator(".answers li").count() == 10, "7 of 10 should not pass")
+    page.screenshot(path=shots / "exam-full-fail.png", full_page=True)
+    page.click("#again", force=True)
+    answer(8)
+    check("top level" in text("#rule") and page.locator("#up").count() == 0 and page.locator("#toPlay").count() == 0, "top level")
     page.screenshot(path=shots / "exam-pass.png", full_page=True)
+
+    # "To practise again" names the station whose verb was wrong, and the button goes there
+    page.click("#again", force=True)
+    n = page.evaluate("state.qs.findIndex(q => q.stations.includes(2) && q.stations.includes(1))")
+    for i, key in enumerate(right()):
+        page.click(f"#q{i}")
+        pick = page.evaluate("i => state.qs[i].order.findIndex(([x, y]) => state.qs[i].stations[0] === 2 ? x && !y : y && !x)", i) if i == n else key
+        page.click(f"#opt{pick}")
+    page.click("#finish")
+    check("To practise again: Station 3 (is / am / are)." in text("#rule"), f"wrong station: {text('#rule')[-200:]}")
 
     # the back arrow: results -> levels -> first page
     page.click("#back")
-    check("Best: 4 of 5" in text("#ex0") and "Best: 5 of 5" in text("#ex2"), "best scores")
+    check("Best: 4 of 5" in text("#ex0") and "Best: 4 of 5" in text("#ex2") and "Best: 9 of 10" in text("#ex3"), "best scores")
     page.click("#back")
     check("Open for you" in text("#exam"), "first page")
 
@@ -133,38 +166,52 @@ with sync_playwright() as p:
     page.reload()
     page.click("#skip", force=True)
     page.click("#exam")
-    check(page.locator("#ex2").is_enabled(), "levels forgotten after a reload")
+    check(page.locator("#ex3").is_enabled(), "levels forgotten after a reload")
 
-    # papers: one correct choice each, and no question twice until all 40 have been used
+    # the button under a failed paper: an open station goes to its levels, a locked one to the first page
+    pg = new()
+    pg.evaluate("save.open = 1; keep(); startExam(0); finishExam(false)")
+    check(pg.inner_text("#toPlay") == "Practise Station 1" or pg.inner_text("#toPlay").startswith("See Station"), "button label")
+    pg.evaluate("state.qs.forEach(q => { q.stations = [2, 2] }); examResults()")
+    check(pg.inner_text("#toPlay") == "See Station 3", "locked station label")
+    pg.click("#toPlay")
+    check("Station 2 (has / have)" in pg.inner_text("#rule"), "locked station does not say how to open it")
+
+    # papers: one correct choice each, every verb type on every paper, and no repeats until a group runs out
     page.evaluate("localStorage.clear()")
     page.reload()
     page.click("#skip", force=True)
-    for level in range(3):
-        seen = []
-        for _ in range(8):
+    check(page.evaluate("EXAM.map(l => l.length)") == [80, 80, 80, 60], "bank sizes")
+    for level in range(4):
+        seen, early = [], []
+        for turn in range(60):
             qs = page.evaluate("level => examPaper(level)", level)
+            check(len(qs) == (10 if level == 3 else 5), f"level {level + 1}: {len(qs)} questions")
+            check({k for q in qs for k in q["stations"]} == {0, 1, 2}, f"level {level + 1}: a paper without all three")
             for q in qs:
                 correct = q["shown"].replace("<b>", "").replace("</b>", "")
                 check(len(set(q["options"])) == 4 and q["options"][q["right"]] == correct, f"choices: {q['options']}")
                 seen.append(correct)
-        check(len(set(seen)) == 40, f"level {level + 1}: {len(set(seen))} of 40 used in eight papers")
+            if turn == 11:
+                early = list(seen)
+        check(len(set(early)) == len(early), f"level {level + 1}: a repeat inside twelve papers")
+        if level < 3:
+            check(len(set(seen)) == 80, f"level {level + 1}: {len(set(seen))} of 80 used")
+        page.evaluate("save.exam.used = []")
 
     # every question fits on a small phone, buttons included
     page = new(reduced_motion="reduce")
     tall = []
-    for level in range(3):
-        for n in range(40):
-            page.evaluate("""([level, n]) => { EXAM[level] = EXAM[level]; const keep = shuffle, q = EXAM[level][n];
-              startExam(level); const [t, a, b, why] = q, A = a.split('|'), B = b.split('|'), f = (x, y) => t.replace('{0}', x).replace('{1}', y);
-              state.qs[4] = {options: [f(A[0], B[0]), f(A[0], B[1]), f(A[1], B[0]), f(A[1], B[1])], right: 0, shown: f(A[0], B[0]), why};
-              state.i = 4; examQuestion(); scrollTo(0, 0) }""", [level, n])
+    for level in range(4):
+        page.evaluate("level => startExam(level)", level)
+        for n in range(page.evaluate("level => EXAM[level].length", level)):
+            page.evaluate("""([level, n]) => { const last = state.qs.length - 1;
+              state.qs[last] = examItem(EXAM[level][n]); state.i = last; examQuestion(); scrollTo(0, 0) }""", [level, n])
             bottom = page.evaluate("document.querySelector('#finish').getBoundingClientRect().bottom")
             if bottom > 640:
                 tall.append((level + 1, n, round(bottom)))
             check(not page.evaluate("document.documentElement.scrollWidth > innerWidth"), f"sideways scroll {level}/{n}")
-            if level == 2 and n == 27:
-                page.screenshot(path=shots / "exam-long.png")
-    check(not tall, f"Finish is below a 360x640 screen for {len(tall)} questions, e.g. {sorted(tall, key=lambda t: -t[2])[:5]}")
+    check(not tall, f"Finish is below a 360x640 screen for {len(tall)} questions, e.g. {sorted(tall, key=lambda t: -t[2])}")
 
     wide = new(1100, 900)
     wide.evaluate("save.open = 1; keep(); go(4)")
