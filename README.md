@@ -42,11 +42,24 @@ There is no sign-up: all of this is saved in the student's own browser.
 
 ## Exam practice
 
-5 questions, 5 marks, one 7:30 clock. Each question has four full sentences and one is correct. Nothing is marked
-until the end. 4 marks open the next of three levels. The questions are in `public/questions/exam.js`, 40 per
-level: each one stores the two tested words with their wrong forms, and the game builds the four choices from them.
+Each question has four full sentences and one is correct. Nothing is marked until the end.
 
-Each level has 40 sentences. A game is 8 of them, picked at random, with the ones the student has not
+| Level | What it asks | Paper | To open the next level |
+| --- | --- | --- | --- |
+| 1 | Simple sentences | 5 questions, 7:30 | 4 marks |
+| 2 | A second noun that can trick | 5 questions, 7:30 | 4 marks |
+| 3 | New ideas | 5 questions, 7:30 | 4 marks |
+| 4 | Full paper: all of them mixed | 10 questions, 10:00 | top level |
+
+The questions are in `public/questions/exam.js`. Each one stores the two tested words with their wrong forms, and the
+game builds the four choices from them. Levels 1 to 3 have 80 questions each: 40 on play / plays, then 40 on has / have
+and is / am / are. Level 4 takes questions from those three levels, plus 60 made by joining two Play sentences from
+different stations. Every paper includes all three verb types (see `RECIPE` in `public/exam.js`).
+If a student changes a Play sentence, change its joined copy in Level 4 too.
+
+## Station questions
+
+Each station level has 40 sentences. A game is 8 of them, picked at random, with the ones the student has not
 seen yet coming first. Every set of 8 keeps the same mix (see `RATIO` in `public/game.js`).
 To add a question, put it at the end of its level. For a second noun that can mislead add `trick: true`,
 and for a new idea add `mystery: true`. Easy and Medium questions also need a `picture:`.
