@@ -752,6 +752,7 @@ function render(){
   $('levels').hidden=!playing;$('train').hidden=!practice;todo('');
   $('stop').setAttribute('aria-label',test?'Back to the first page':paper?'Leave this paper':'Back to choose a level');
   $('machine').hidden=panel;$('rule').hidden=!panel;$('exambox').hidden=!first;
+  Music.screen(test||paper,playing?$('levels'):document.querySelector('.top'));
   if(!practice)$('screen').className='screen';
   if(first)start_page();
   else if(s.stage===0)x.watch();

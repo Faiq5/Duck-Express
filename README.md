@@ -57,6 +57,13 @@ and is / am / are. Level 4 takes questions from those three levels, plus 60 made
 different stations. Every paper includes all three verb types (see `RECIPE` in `public/exam.js`).
 If a student changes a Play sentence, change its joined copy in Level 4 too.
 
+## Music
+
+`public/music.js` plays a soft 16-bar tune that the browser makes itself, so there is no audio file. It starts at the
+first tap, is silent during the 5-question tests and Exam practice papers, and the speaker button turns it off
+(remembered in the student's browser). To change the tune, edit `TUNE` in that file.
+To hear it as a sound file: `SAMPLE=tune.wav python3 tests/music.py`.
+
 ## Station questions
 
 Each station level has 40 sentences. A game is 8 of them, picked at random, with the ones the student has not
