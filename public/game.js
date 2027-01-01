@@ -586,7 +586,7 @@ function start_page(){
   <button type="button" class="way" id="skiptest"><b>Skip test</b><span>Know ${STATIONS[k-1].name} already? Get 4 of 5 right.</span></button>`
   :`<p class="care">Open <b>Station ${k} (${STATIONS[k-1].name})</b> first. Then you can open this one.</p>`}`;
   // Exam practice is not part of any station, so it sits outside the stations card
-  $('exambox').innerHTML=`<button type="button" class="way ${save.open?'open':''}" id="exam"><b>Exam practice</b><span>With a timer, like the board paper</span><em>${save.open?'Open for you':`Locked: answer 5 Hard questions on ${STATIONS[0].name.replace(/ /g,'&nbsp;')}`}</em></button>`;
+  $('exambox').innerHTML=`<button type="button" class="way ${save.open?'open':''}" id="exam"><b>Exam practice</b><span>Four-choice questions with a timer</span><em>${save.open?'Open for you':`Locked: answer 5 Hard questions on ${STATIONS[0].name.replace(/ /g,'&nbsp;')}`}</em></button>`;
   STATIONS.forEach((x,i)=>$('st'+i).onclick=()=>{save.station=i;keep();go(-1)});
   if(open){$('teach').onclick=()=>go(0);$('play').onclick=()=>go(2)}
   else if($('skiptest'))$('skiptest').onclick=()=>startTest(k);
